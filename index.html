@@ -31,7 +31,8 @@ body.over #drop{background:#fff6cc}
 #file{position:absolute;opacity:0;width:1px;height:1px}
 #app{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);height:calc(100vh - var(--h,90px))}
 #left{display:grid;grid-template-rows:minmax(0,1fr) 190px;border-right:1px solid var(--line)}
-#map{background:#eef0ea}
+#mapbox{position:relative}#map{position:absolute;inset:0;background:#eef0ea}
+#sky{position:absolute;left:10px;top:10px;right:56px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;pointer-events:none}#sky>*{pointer-events:auto}#sky select{font-weight:600;border:2px solid var(--ink)}#dark{background:#141414;color:#fff;border-radius:6px;padding:4px 9px;font-size:14px}#dark:empty{display:none}
 #prof{padding:8px 14px;border-top:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr)}
 #prof p{margin:0;font-size:13px;color:var(--mute)}
 #svg{width:100%;height:100%;cursor:crosshair;display:block}
@@ -88,7 +89,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 <div id="drop"><h2>Drop your GPX file here</h2><p>or use “Open GPX or plan” above. The file stays on this computer. Only points along the route are sent out, to look up shops.</p></div>
 <main id="app" hidden>
   <div id="left">
-    <div id="map"></div>
+    <div id="mapbox"><div id="map"></div><div id="sky"><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select><span id="dark"></span></div></div>
     <div id="prof"><p id="hint">Click the profile to jump to a km. Grey: by your planned time it is night (20:00–07:00) or Sunday.</p><svg id="svg" role="img" aria-label="Elevation profile"></svg></div>
   </div>
   <div id="right">
@@ -113,7 +114,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 {
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const KINDS={supermarket:['Supermarket','#0b57a4'],convenience:['Kiosk / convenience','#7a3fa0'],bakery:['Bakery','#a35400'],fuel:['Petrol station','#b3201b'],water:['Drinking water','#00808a']};
+const KINDS={supermarket:['Supermarket','#0b57a4','#6db3ff'],convenience:['Kiosk / convenience','#7a3fa0','#cf9bf5'],bakery:['Bakery','#a35400','#ffb066'],fuel:['Petrol station','#b3201b','#ff8a80'],water:['Drinking water','#00808a','#5fdce6']};
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://ovp.dresel.systems/api/interpreter'];
 let R=null,stops=[],shops=[],kinds=new Set(Object.keys(KINDS).filter(k=>k!=='water')),map=null,pins=[],focus=null,uid=1,popup=null,job=0;
 
@@ -211,19 +212,32 @@ let mt;function say(t,undo){const m=$('msg');m.replaceChildren(el('span','',t));
 const line=()=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.S.map(p=>[p[0],p[1]])}});
 function initMap(){
   const b=R.S.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[180,90,-180,-90]);
-  if(map){map.getSource('r')?.setData(line());map.fitBounds(b,{padding:40,duration:0});return}
+  if(map){map.fitBounds(b,{padding:40,duration:0});return}
   try{map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',bounds:b,fitBoundsOptions:{padding:40}})}catch(e){map=null;$('map').textContent='The map could not start. Shops and lists still work.';return}
   map.addControl(new maplibregl.NavigationControl({showCompass:false}));map.addControl(new maplibregl.ScaleControl());
-  map.on('load',()=>{map.addSource('r',{type:'geojson',data:line()});map.addSource('s',{type:'geojson',data:fc()});
-    map.addLayer({id:'r0',type:'line',source:'r',paint:{'line-color':'#fff','line-width':8}});map.addLayer({id:'r1',type:'line',source:'r',paint:{'line-color':'#141414','line-width':4}});
-    map.addLayer({id:'s',type:'circle',source:'s',paint:{'circle-color':['get','c'],'circle-radius':['interpolate',['linear'],['zoom'],6,2.5,13,8],'circle-stroke-color':'#fff','circle-stroke-width':['interpolate',['linear'],['zoom'],8,0,12,2]}});
-    map.on('mouseenter','s',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','s',()=>map.getCanvas().style.cursor='');
-    map.on('click','s',e=>{const s=shops.find(x=>x.id===e.features[0].properties.id);if(s)pop(s)})});
+  dark=false;map.on('style.load',()=>{map.addSource('r',{type:'geojson',data:line()});map.addSource('n',{type:'geojson',data:nightLine()});map.addSource('s',{type:'geojson',data:fc()});
+    const ln=(id,source,c,w)=>map.addLayer({id,type:'line',source,layout:{'line-join':'round'},paint:{'line-color':c,'line-width':w}});
+    ln('r0','r',dark?'#000':'#fff',8);ln('r1','r',dark?'#ffcc00':'#141414',4);ln('n0','n',dark?'#000':'#fff',10);ln('n1','n',dark?'#9db8ff':'#3a4fc4',6);
+    map.addLayer({id:'s',type:'circle',source:'s',paint:{'circle-color':['get','c'],'circle-opacity':['get','o'],'circle-stroke-opacity':['get','o'],'circle-radius':['interpolate',['linear'],['zoom'],6,2.5,13,8],'circle-stroke-color':dark?'#000':'#fff','circle-stroke-width':['interpolate',['linear'],['zoom'],8,0,12,2]}});theme()});
+  map.on('mouseenter','s',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','s',()=>map.getCanvas().style.cursor='');
+  map.on('click','s',e=>{const s=shops.find(x=>x.id===e.features[0].properties.id);if(s)pop(s)});map.on('moveend',theme);
 }
+/* night: sun below the horizon where you are at your planned time */
+let dark=false,nights=[];
+function sunDown(km){const p=at(km);return window.SunCalc?SunCalc.getPosition(eta(km),p[1],p[0]).altitude<-.0145:(h=>h>=21||h<6)(eta(km).getHours())}
+function findNights(){nights=[];let a=null;const n=Math.max(200,Math.ceil(R.km));for(let i=0;i<=n;i++){const k=R.km*i/n,d=sunDown(k);if(d&&a==null)a=k;if(a!=null&&(!d||i===n)){nights.push([a,k]);a=null}}
+  $('dark').textContent=nights.map(([a,b])=>`Dark km ${Math.round(a)}–${Math.round(b)}, ${day(eta(a))}–${clock(eta(b))}`).join('; ')}
+const isNight=km=>nights.some(([a,b])=>km>=a&&km<=b);
+const nightLine=()=>({type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:nights.map(([a,b])=>[at(a),...R.S.filter(p=>p[3]>a&&p[3]<b).map(p=>[p[0],p[1]]),at(b)])}});
+function theme(){ // auto: dark once most of the route in view is ridden in the dark; a margin stops it flickering
+  if(!map||!R)return;let want=$('theme').value==='night';
+  if($('theme').value==='auto'){const b=map.getBounds();let n=0,all=0;for(const p of R.P)if(b.contains([p[0],p[1]])){all++;if(isNight(p[3]))n++}want=all?n/all>(dark?.4:.6):dark}
+  if(want===dark)return;dark=want;map.setStyle('https://tiles.openfreemap.org/styles/'+(dark?'fiord':'liberty'),{diff:false})}
 function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${span(s.km)}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));d.append(gmap(s));
   const b=el('button','main','Add stop');b.onclick=()=>{add(s);popup.remove()};d.append(b);popup=new maplibregl.Popup({maxWidth:'280px'}).setLngLat([s.lon,s.lat]).setDOMContent(d).addTo(map)}
 const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o)};
-const fc=()=>({type:'FeatureCollection',features:visible().map(s=>({type:'Feature',properties:{id:s.id,c:KINDS[s.kind][1]},geometry:{type:'Point',coordinates:[s.lon,s.lat]}}))});
+const fc=()=>({type:'FeatureCollection',features:visible().flatMap(s=>{let o=1;if(s.kind!=='water'){const q=check(s);if(q.closed&&$('openonly').checked)return[];if(s.sh===0||q.c==='warn'&&!/^Tight/.test(q.t))o=.35} // unknown hours and pumps without a shop are faded
+  return[{type:'Feature',properties:{id:s.id,c:KINDS[s.kind][dark?2:1],o},geometry:{type:'Point',coordinates:[s.lon,s.lat]}}]})});
 function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));map?.jumpTo({center:at(km),zoom:z});profile();list()}
 
 /* shops */
@@ -317,7 +331,7 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
   times()}
 function times(){if(!R)return;pace();for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
   $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${span(R.km+1e-6)}, ${dur(ride(R.km)+st)} in total, ${dur(st)} stopped. ${(R.km/ride(R.km)).toFixed(1)} km/h average while riding${R.up==null?', climbs not counted because this GPX has no elevation':''}.`;
-  map?.getSource('s')?.setData(fc());profile();list()}
+  findNights();if(map?.getSource('s')){map.getSource('r').setData(line());map.getSource('n').setData(nightLine());map.getSource('s').setData(fc());theme()}profile();list()}
 function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const N='http://www.w3.org/2000/svg',mk=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
   v.replaceChildren();v.setAttribute('viewBox',`0 0 ${W} ${H}`);const L=44,B=H-20,X=k=>L+k/R.km*(W-L-8),E=R.P.filter(p=>p[2]!=null);
   let a=null;for(let i=0;i<=400;i++){const k=R.km*i/400,d=eta(k),dark=d.getHours()>=20||d.getHours()<7||d.getDay()===0;if(dark&&a==null)a=k;if(a!=null&&(!dark||i===400)){mk('rect',{x:X(a),y:16,width:Math.max(1,X(k)-X(a)),height:B-16,fill:'#dcdcd7'});a=null}}
@@ -338,8 +352,8 @@ for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.chec
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
 for(const i of['speed','start','cc','watt','kg','fast','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
-for(const i of['off'])$(i).oninput=times;for(const i of['from','openonly'])$(i).oninput=list;
-$('find').onclick=find;$('sug').onclick=suggest;for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=list;
+$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
