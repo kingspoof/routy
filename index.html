@@ -45,7 +45,7 @@ body.over #drop{background:#edf2fb;border-color:var(--accent)}
 #graph{position:relative}#gsvg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #prof{position:relative}#svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #fuel{display:grid;grid-template-rows:minmax(0,1fr) auto}#fbox{position:relative}#fsvg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
-#fin{display:flex;gap:4px 18px;align-items:center;padding:2px 14px 4px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}#fin label,#fin .k{display:inline-flex;gap:5px;align-items:center}#fin input{width:54px;min-height:24px;padding:0 5px;color:var(--ink)}#fin b{color:var(--ink);font-weight:600}#fin i{width:12px;height:12px;border-radius:2px;flex:none}#fin i.dash{width:16px;height:0;border-radius:0;border-top:2px dashed var(--slow)}
+#fin{display:flex;gap:4px 13px;align-items:center;padding:2px 14px 4px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}#fin label,#fin .k{display:inline-flex;gap:5px;align-items:center}#fin input{width:50px;min-height:24px;padding:0 5px;color:var(--ink)}#fin b{color:var(--ink);font-weight:600}#fin i{width:12px;height:12px;border-radius:2px;flex:none}#fin i.dash{width:16px;height:0;border-radius:0;border-top:2px dashed var(--slow)}
 #tip{position:absolute;background:#fff;border-radius:4px;box-shadow:0 2px 10px #0004;padding:8px 11px;width:240px;font-size:13px;display:grid;gap:3px;z-index:2}#tip b{font-size:14px}
 svg text{font-family:var(--f);font-size:12px;fill:var(--mute)}svg text.v{fill:var(--ink);font-weight:600}
 #mapbox{position:relative}#map{position:absolute;inset:0;background:#eef0ea}
@@ -68,7 +68,8 @@ ol,ul{list-style:none;margin:0;padding:0}
 .stop input::-webkit-inner-spin-button{display:none}
 .stop input,.stop textarea{border-bottom-color:#c6cad0;border-radius:0}.stop input:hover,.stop textarea:hover,.stop input:focus,.stop textarea:focus{border-color:var(--accent);border-radius:3px;background:#fff}
 .stop .c{line-height:22px;white-space:nowrap}.stop .c small{display:block;font-size:12px;line-height:15px;color:var(--mute);font-weight:400}.stop .eta b{font-weight:600}
-.fc small{display:block;font-size:12px;line-height:15px;color:var(--mute);white-space:nowrap}.stop .fc input::placeholder{color:#757b84;font-weight:400}.stop small.bad{color:var(--red);font-weight:500}
+.fc small{display:block;font-size:12px;line-height:15px;color:var(--mute);white-space:nowrap}.stop .fc input::placeholder{color:#757b84;font-weight:400}.stop .fc input.auto::placeholder{color:var(--accent);font-weight:600}.stop .info button{min-height:20px;padding:0 4px;font-size:13px}#anote{margin:0;flex:1 1 0;line-height:1.25}#anote b{color:var(--accent)}
+.stop small.bad{color:var(--red);font-weight:500}
 .stop .top{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.stop .nm{font-weight:600;line-height:22px;overflow-wrap:anywhere}.stop .nm em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:5px}
 .stop textarea{display:block;resize:none;height:auto;line-height:20px;field-sizing:content;overflow:hidden;margin:0;width:100%}.stop textarea::placeholder{color:#757b84;font-weight:400}
 .stop .info{font-size:13px;line-height:17px;color:var(--mute);margin-top:1px}
@@ -115,13 +116,13 @@ ol,ul{list-style:none;margin:0;padding:0}
     <div id="graph"><svg id="gsvg" role="img" aria-label="Clock time against distance. Your ride is a band, shop opening hours are vertical bars. The same data is in the shop list."></svg><div id="tip" hidden></div></div>
     <div id="prof"><svg id="svg" role="img" aria-label="Elevation profile on the same distance scale"></svg></div>
     <div id="fuel"><div id="fbox"><svg id="fsvg" role="img" aria-label="Carbs and water you carry, on the same distance scale. The amounts are also in the stop list."></svg></div>
-      <div id="fin"><label for="carb0"><i style="background:var(--carb)"></i><b>Carbs</b> at start<input id="carb0" type="number" min="0" step="10" value="400">g</label><label for="carbG">Eat<input id="carbG" type="number" min="0" step="5" value="70">g/h</label>
+      <div id="fin"><label for="carb0"><i style="background:var(--carb)"></i><b>Carbs</b> at start<input id="carb0" type="number" min="0" step="10" value="400">g</label><label for="carbG">Eat<input id="carbG" type="number" min="0" step="5" value="70">g/h</label><label for="carbMax">Carry max<input id="carbMax" type="number" min="0" step="50" value="500" title="The most carbs you can carry at once. Suggested amounts stay below it.">g</label>
         <label for="bottle"><i style="background:var(--water)"></i><b>Water</b> bottles<input id="bottle" type="number" min="0" step="0.1" value="2" title="How much your bottles hold. You start with them full.">L</label><label for="drink">Drink<input id="drink" type="number" min="0" step="0.05" value="0.6">L/h</label>
-        <span class="k"><i style="background:var(--red);opacity:.6"></i>Empty</span><span class="k"><i class="dash"></i>If slower</span></div></div>
+        <span class="k"><i class="dash"></i>If slower</span></div></div>
   </div>
   <div id="mapbox"><div id="map"></div><div id="sky"><button id="fit">Show all</button><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select></div></div></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Height of the charts and map" tabindex="0" title="Drag to change the height, double-click to reset"></div>
-    <section><div class="head"><h2>Your stops</h2><button id="addb">Add break at km…</button><button id="sug" class="main">Suggest stops</button>
+    <section><div class="head"><h2>Your stops</h2><p id="anote" class="sm" hidden><b>Blue amounts</b> are suggested for your slower end. Type to change, clear to reset.</p><button id="addb">Add break at km…</button><button id="sug" class="main">Suggest stops</button>
       <form id="bform" class="row" hidden><label>km <input id="bkm" type="number" min="0" step="0.1" required style="width:90px"></label><label>Name <input id="bname" value="Break" style="width:120px"></label><label>Minutes <input id="bmin" type="number" min="0" value="60" style="width:70px"></label><button class="main">Add</button></form>
       </div>
       <div class="scroll"><ul id="sstat" class="sm"></ul><ol id="stops"></ol></div></section>
@@ -420,20 +421,32 @@ if(load)find([...need]);else if(!need.size)say('Stops suggested.',()=>{stops=und
 
 /* what you carry: carbs (g) and water (L) go down with time, stops included, and up at each stop.
    sup[x][0] is as planned, sup[x][1] is at the slower end. Each leg: level when leaving a, run-out km z, amount short on reaching b */
-const FUEL_IN=['carb0','carbG','bottle','drink'],val=i=>Math.max(0,+$(i).value||0),amt={c:v=>Math.round(v)+' g',w:v=>(Math.round(v*10)/10).toFixed(1)+' L'},FNAME={c:'Carbs',w:'Water'};
-const fills=s=>s.water==null&&!!s.sid; // shops and fountains fill the bottles unless an amount is typed
+const FUEL_IN=['carb0','carbG','carbMax','bottle','drink'],val=i=>Math.max(0,+$(i).value||0),amt={c:v=>Math.round(v)+' g',w:v=>(Math.round(v*10)/10).toFixed(1)+' L'},FNAME={c:'Carbs',w:'Water'};
+const shut=s=>s.sh===0||s.kind!=='water'&&!!check(s,s.sid?s.id:undefined).closed,food=s=>s.kind!=='water'&&KINDS[s.kind]&&!shut(s);
+const fills=s=>s.water==null&&!!s.sid&&!(s.kind!=='water'&&shut(s)); // shops and fountains fill the bottles unless an amount is typed or they are closed
+const safe=s=>food(s)&&check(s,s.sid?s.id:undefined).ch>=.8&&(s.kind!=='fuel'||s.sh===1||chain(s)&&!is247(s)); // a shop to rely on
+/* Suggested carbs, for stops without a typed amount. Backwards: what you must hold at each stop to reach the next shop you can rely on.
+   Forwards: buy what is missing, for the slower end, but never more than you can carry when you arrive as planned with more left (p). */
+let auto=new Map();const gain=(s,x)=>x==='c'?s.carb??auto.get(s.id)??0:s.water??0;
+function propose(){auto=new Map();const g=val('carbG'),max=val('carbMax'),f=g*(1+slow()),hold=[];let next=0,b=R.km;
+  for(let i=stops.length-1;i>=0;i--){const s=stops[i];hold[i]=Math.min(max,f*(ride(b)-ride(s.km))+g*s.min/60+next);next=s.carb!=null?Math.max(0,hold[i]-s.carb):s.sid&&safe(s)?0:hold[i];b=s.km}
+  let l=val('carb0'),p=l,a=0;stops.forEach((s,i)=>{const h=ride(s.km)-ride(a);l=Math.max(0,l-f*h);p=Math.max(0,p-g*h);a=s.km;let n=s.carb;if(n==null){n=s.sid&&food(s)?Math.max(0,Math.min(Math.ceil((hold[i]-l-1e-6)/10)*10,Math.floor((max-p)/10)*10)):0;if(n)auto.set(s.id,n)}l=Math.max(0,l+n-g*s.min/60);p=Math.max(0,p+n-g*s.min/60)})}
 let sup={c:[],w:[]};
 function carry(x,f){const rate=val(x==='c'?'carbG':'drink')*f,still=val(x==='c'?'carbG':'drink'),cap=x==='c'?Infinity:val('bottle'),legs=[],arr=new Map();let a=0,l=x==='c'?val('carb0'):cap,debt=0;
   for(const s of[...stops,null]){const b=s?s.km:R.km,left=l-rate*(ride(b)-ride(a)),empty=left<-1e-6||debt>0;
     legs.push({a,b,l,rate,id:s?s.id:0,z:empty?(l>0?kmAt(ride(a)+l/rate):a):null,short:empty?debt-left:0});const at=Math.max(0,left);arr.set(s?s.id:0,at);if(!s)break;
-    const n=x==='w'&&fills(s)?cap:at+((x==='c'?s.carb:s.water)||0)-still*s.min/60;a=b;l=Math.min(cap,Math.max(0,n));debt=Math.max(0,-n)}
+    const n=x==='w'&&fills(s)?cap:at+gain(s,x)-still*s.min/60;a=b;l=Math.min(cap,Math.max(0,n));debt=Math.max(0,-n)}
   return{legs,arr}}
 const zones=o=>{const z=[];for(const g of o.legs)if(g.z!=null&&g.b>g.z){if(z.length&&g.z<=z.at(-1)[1]+1e-6)z.at(-1)[1]=g.b;else z.push([g.z,g.b])}return z};
 const level=(o,k)=>{const g=o.legs.find(g=>k<=g.b)||o.legs.at(-1);return Math.max(0,g.l-g.rate*(ride(k)-ride(g.a)))};
+function extra(x,g){ // a place before the run-out km where one more stop would help: late in the leg, close to the route, chains first
+  if(!shops.length)return{};const o=Math.min(1000,+$('off').value||300),have=new Set(stops.map(s=>s.sid)),cost=s=>s.off/1200+(s.kind==='water'||chain(s)?0:.5)-(s.km-g.a)/(g.z-g.a);
+  const s=shops.filter(s=>s.km>g.a+(g.z-g.a)*.1&&s.km<=g.z&&s.off<=o&&!have.has(s.id)&&!ignored(s)&&(s.kind==='water'?x==='w':safe(s))).sort((a,b)=>cost(a)-cost(b))[0];
+  return s?{s}:{none:hole(g.a,g.z).length?'That stretch is not fully searched yet. ':`No ${x==='c'?'shop to rely on':'fountain or shop to rely on'} found in between. `}}
 function lack(id){ // warnings for the leg that ends at this stop
   const out=[];for(const x of['c','w'])for(const j of[0,1]){const g=sup[x][j].legs.find(g=>g.id===id);if(!g||g.z==null||g.short<(x==='c'?1:.05))continue;
     const n=x==='c'?'carbs':'water',how=g.z-g.a<.05?`no ${n} on this leg`:`${n} run${x==='c'?'':'s'} out at km ${g.z.toFixed(0)}, ${Math.max(1,Math.round(g.b-g.z))} km before ${id?'this stop':'the finish'}`,t=(j?'If slower, ':'')+how;
-    out.push({c:j?'warn':'bad',t:`${t[0].toUpperCase()+t.slice(1)} (${amt[x](g.short)} short). `});break}
+    out.push({c:j?'warn':'bad',t:`${t[0].toUpperCase()+t.slice(1)} (${amt[x](g.short)} short${!j&&slow()>0?`, ${amt[x](sup[x][1].legs.find(q=>q.id===id).short)} if slower`:''}). `,...(g.l>0?extra(x,g):{})});break}
   return out}
 
 /* drawing */
@@ -452,10 +465,10 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
   rows.clear();if(stops.length){const th=el('li','th');th.setAttribute('aria-hidden','true');const last=el('span');last.append(el('i','','Stop'),el('i','','What to buy'));const hc=el('span','','Carbs +g'),hw=el('span','','Water +L');hc.style.whiteSpace=hw.style.whiteSpace='nowrap';th.append(el('span'),el('span','','km'),el('span','','Leg'),el('span','','Arrive'),el('span','','Min'),hc,hw,last);ol.append(th)}
   const cell=(c,a)=>{const d=el('div','c '+c),b=el('span'),s=el('small');d.append(b,s);a.append(d);return(x,y,k='')=>{b.textContent=x;s.textContent=y;d.className='c '+c+' '+k}};
   const leg=(a,b,from,set,why)=>T.push(()=>{const h=ride(b)-ride(from),k=h>3?'bad':h>2?'warn':'';set(`${Math.round(b-a)} km`,dur(ride(b)-ride(a)),k);why.className=k;why.textContent=k?`${dur(h)} since your last refill, ${h>3?'too long':'near your limit'}. `:''});
-  const left=(x,id,box)=>{const m=el('small');box.append(m);T.push(()=>{const v=sup[x][0].arr.get(id);m.textContent=v<(x==='c'?.5:.05)?'empty':amt[x](v)+' left';m.className=m.textContent==='empty'?'bad':''})},lacks=(id,e)=>T.push(()=>e.replaceChildren(...lack(id).map(q=>el('span',q.c,q.t))));
+  const left=(x,id,box)=>{const m=el('small');box.append(m);T.push(()=>{const v=sup[x][0].arr.get(id);m.textContent=v<(x==='c'?.5:.05)?'empty':amt[x](v)+' left';m.className=m.textContent==='empty'?'bad':''})},lacks=(id,e)=>T.push(()=>e.replaceChildren(...lack(id).flatMap(q=>{const o=[el('span',q.c,q.t)];if(q.s){const b=el('button','',`Add ${q.s.name}, km ${q.s.km.toFixed(1)}`);b.onclick=()=>add(q.s);o.push(b,' ')}else if(q.none)o.push(el('span','warn',q.none));return o})));
   stops.forEach((s,i)=>{const li=el('li','stop'),body=el('div','body'),top=el('div','top'),h=el('span'),why=el('span'),nm=el('span','nm',s.name),bd=el('button','no '+type(s),i+1);bd.title='Show on the map';bd.setAttribute('aria-label',`Show ${s.name} on the map`);bd.onclick=()=>go(s.km,14);if(s.sug)nm.append(el('em','','suggested'));
     const mine=()=>{if(s.sug){delete s.sug;nm.textContent=s.name}},num=(txt,v,fn,ev,st)=>{const i=el('input');i.type='number';i.min=0;i.step=st;i.value=v;i.setAttribute('aria-label',`${txt}, ${s.name}`);i[ev]=()=>{if(i.value!=='')fn(Math.max(0,+i.value))};return i};
-    const gain=(x,key,txt,st)=>{const b=el('div','fc'),i=el('input');i.type='number';i.min=0;i.step=st;i.value=s[key]??'';i.placeholder=key==='water'&&s.sid?'full':'0';i.title=txt;i.setAttribute('aria-label',`${txt}, ${s.name}`);
+    const field=(x,key,txt,st)=>{const b=el('div','fc'),i=el('input');i.type='number';i.min=0;i.step=st;i.value=s[key]??'';T.push(()=>{const v=x==='w'?(fills(s)?'full':''):auto.get(s.id);i.placeholder=v||'0';i.className=v?'auto':'';i.title=txt+(v?'. Suggested: '+v:'')});i.setAttribute('aria-label',`${txt}, ${s.name}`);
       i.oninput=()=>{if(i.value==='')delete s[key];else s[key]=Math.max(0,+i.value);mine();times();save()};if(!s.sid)i.onchange=()=>render();b.append(i);left(x,s.id,b);return b};
     const ta=el('textarea'),fit=()=>ta.rows=ta.value.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/24)),0);ta.placeholder=s.kind==='water'?'Note':'Add';ta.setAttribute('aria-label','What to buy at '+s.name);ta.value=s.buy;fit();ta.oninput=()=>{s.buy=ta.value;fit();mine();save()};ta.onchange=()=>{if(!s.sid)render()};
     const info=el('div','info'),pl=[where(s),s.addr].filter(Boolean).join(', ');const lk=el('span');lacks(s.id,lk);info.append(why,lk,pl?pl[0].toUpperCase()+pl.slice(1)+'. ':'',h);
@@ -463,15 +476,15 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
     const x=el('button','x','×');x.title='Remove';x.setAttribute('aria-label','Remove '+s.name);x.onclick=()=>{stops=stops.filter(q=>q!==s);if(s.sid)skip.add(s.sid);render();save();say('Stop removed.',()=>{skip.delete(s.sid);stops.push(s);render();save()})};
     li.append(bd,num('km',+s.km.toFixed(1),v=>{s.km=Math.min(v,R.km);mine();render();save()},'onchange',.1));leg(prev,s.km,refill,cell('leg',li),why);prev=s.km;if(isRefill(s))refill=s.km;
     const e=cell('eta',li);T.push(()=>{e(day(eta(s.km,s.id)),range(s.km,s.id));if(s.sid){const q=check(s,s.id);h.textContent=q.t+'.'+note(s);h.className=q.c==='sm'?'':q.c}});
-    top.append(nm,ta);body.append(top,info);li.append(num('Minutes stopped',s.min,v=>{s.min=v;mine();times();save()},'oninput',5),gain('c','carb','Carbs to add in grams',10),gain('w','water','Water to add in litres, empty means '+(s.sid?'fill up':'none'),.1),body,x);track(li,s);ol.append(li)});
+    top.append(nm,ta);body.append(top,info);li.append(num('Minutes stopped',s.min,v=>{s.min=v;mine();times();save()},'oninput',5),field('c','carb','Carbs to add in grams',10),field('w','water','Water to add in litres',.1),body,x);track(li,s);ol.append(li)});
   if(stops.length){const li=el('li','stop'),why=el('span'),b=el('div','body');li.append(el('span'),el('b','c',R.km.toFixed(1)));leg(prev,R.km,refill,cell('leg',li),why);const e=cell('eta',li);T.push(()=>e(day(eta(R.km+1e-6)),range(R.km+1e-6)));const lk=el('span','info'),fc=el('div','fc'),fw=el('div','fc');fc.style.paddingTop=fw.style.paddingTop='3px';left('c',0,fc);left('w',0,fw);lacks(0,lk);b.append(el('b','nm','Finish'),' ',why,lk);li.append(el('span'),fc,fw,b);ol.append(li)}
   for(const p of pins)p.remove();pins=map?stops.map((s,i)=>{const m=el('div','pin '+type(s),String(i+1));m.title=s.name;return new maplibregl.Marker({element:m,anchor:'bottom'}).setLngLat(s.lat!=null?[s.lon,s.lat]:at(s.km)).addTo(map)}):[];
   times()}
 const labels=()=>{for(const i of['fast','slow'])$(i+'V').textContent=$(i).value};
-function times(){if(!R)return;labels();prefs();pace();for(const x of['c','w'])sup[x]=[carry(x,1),carry(x,1+slow())];for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
+function times(){if(!R)return;labels();prefs();pace();propose();$('anote').hidden=!stops.some(s=>s.sid);for(const x of['c','w'])sup[x]=[carry(x,1),carry(x,1+slow())];for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
   findNights();const fin=eta(R.km+1e-6),stat=(l,v,x)=>{const d=el('div'),q=el('dd','',v);if(x)q.append(' ',el('small','',x));d.append(el('dt','',l),q);return d};
   $('sum').hidden=false;$('sum').replaceChildren(stat('Distance',R.km.toFixed(0)+' km'),stat('Climbing',R.up==null?'Unknown':Math.round(R.up)+' m',R.up==null?'no elevation in this GPX, so climbs are not counted':''),stat('Finish',day(fin),range(R.km+1e-6)),stat('Total time',dur(ride(R.km)+st)),stat('Stopped',dur(st)),stat('Average while riding',(R.km/ride(R.km)).toFixed(1)+' km/h'),
-    ...['c','w'].map(x=>{const h=ride(R.km)+st,z=zones(sup[x][0])[0],have=val('carb0')+stops.reduce((a,s)=>a+(s.carb||0),0);return stat(FNAME[x]+' needed',amt[x](h*val(x==='c'?'carbG':'drink')),[x==='c'?amt.c(have)+' planned':'',z?`empty from km ${z[0].toFixed(0)}`:''].filter(Boolean).join(', '))}),
+    ...['c','w'].map(x=>{const h=ride(R.km)+st,z=zones(sup[x][0])[0],have=val('carb0')+stops.reduce((a,s)=>a+gain(s,'c'),0);return stat(FNAME[x]+' needed',amt[x](h*val(x==='c'?'carbG':'drink')),[x==='c'?amt.c(have)+' planned':'',z?`empty from km ${z[0].toFixed(0)}`:''].filter(Boolean).join(', '))}),
     ...(nights.length?[stat('Riding in the dark',nights.map(([a,b])=>`km ${Math.round(a)}–${Math.round(b)}`).join(', '),nights.length===1?`${clock(eta(nights[0][0]))}–${clock(eta(nights[0][1]))}`:'')]:[]));size();
   if(map?.getSource('s')){map.getSource('r').setData(line());map.getSource('n').setData(nightLine());map.getSource('s').setData(fc());theme()}profile();graph();strips();list()}
 const NS='http://www.w3.org/2000/svg',pen=v=>(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
@@ -549,7 +562,7 @@ function graph(){
 }
 function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}. Pack ${amt.c(val('carb0'))} of carbs and ${amt.w(val('bottle'))} of water. Per hour: eat ${amt.c(val('carbG'))}, drink ${+val('drink').toFixed(2)} L.`));
   const t=el('table'),h=el('thead'),hr=el('tr');for(const x of['km','Arrive','Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
-  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;const ar=el('td','t');ar.append(el('div','p',day(w)),el('div','',range(s.km,s.id)));g.append(el('b','n',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));if(s.sid&&s.kind==='water')g.append(el('div','',spare(s)));r.append(el('td','k',Math.round(s.km)),ar,g,el('td','b',[s.buy.trim(),s.carb?`${amt.c(s.carb)} carbs`:'',s.water?`${+s.water.toFixed(2)} L water`:''].filter(Boolean).join('\n')));b.append(r)}t.append(h,b);o.append(t)}
+  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;const ar=el('td','t');ar.append(el('div','p',day(w)),el('div','',range(s.km,s.id)));g.append(el('b','n',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));if(s.sid&&s.kind==='water')g.append(el('div','',spare(s)));r.append(el('td','k',Math.round(s.km)),ar,g,el('td','b',[s.buy.trim(),gain(s,'c')?`${amt.c(gain(s,'c'))} carbs`:'',s.water?`${+s.water.toFixed(2)} L water`:s.kind!=='water'&&fills(s)?'Fill bottles':''].filter(Boolean).join('\n')));b.append(r)}t.append(h,b);o.append(t)}
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
