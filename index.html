@@ -88,7 +88,7 @@ ol,ul{list-style:none;margin:0;padding:0}
   <label class="f" for="fast"><span>Up to <b id="fastV"></b>% faster</span><input id="fast" type="range" min="0" max="40" value="10"></label>
   <label class="f" for="slow"><span>Up to <b id="slowV"></b>% slower</span><input id="slow" type="range" min="0" max="40" value="10"></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
-  <label class="f" for="cc">Holidays<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
+  <label class="f" for="cc">Country<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
   <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
   <input id="file" type="file" accept=".gpx,.json,application/gpx+xml">
 </header>
@@ -101,7 +101,7 @@ ol,ul{list-style:none;margin:0;padding:0}
   <div id="right">
     <section><div class="row" style="justify-content:space-between"><h2>Your stops</h2><button id="addb">Add break at km…</button></div>
       <form id="bform" class="row" hidden><label>km <input id="bkm" type="number" min="0" step="0.1" required style="width:100px"></label><label>Name <input id="bname" value="Break" style="width:130px"></label><label>Minutes <input id="bmin" type="number" min="0" value="60" style="width:90px"></label><button class="main">Add</button></form>
-      <div class="row sug"><button id="sug" class="main">Suggest stops</button><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label><label class="pref">Preferred shops, best first <input id="pref" value="migrolino, Coop Pronto, Migros, Coop, Volg"></label></div>
+      <div class="row sug"><button id="sug" class="main">Suggest stops</button><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label><label class="pref">Preferred shops, best first <input id="pref"></label></div>
       <ul id="sstat" class="sm"></ul>
       <ol id="stops"></ol></section>
     <section><div class="row" style="justify-content:space-between"><h2>Shops along the route</h2><button id="find" class="main">Find shops</button></div>
@@ -187,7 +187,7 @@ function hours(s,when){ // {c:class,t:text,closed}
     const left=nx?(nx-when)/6e4:1e9;return left<60?{c:'warn',t:'Tight: closes '+clock(nx)}:{c:'good',t:nx&&left<1440?'Open until '+clock(nx):'Open'};
   }catch(e){return{c:'warn',t:'Check hours: '+s.oh}}
 }
-const pump=s=>s.kind!=='fuel'||s.sh?'':s.sh===0?' No shop, pumps only.':' Check that it has a shop.';
+const pump=s=>s.kind!=='fuel'||s.sh?'':s.sh===0?' No shop, pumps only.':' Check that it has a shop.',note=s=>pump(s)+(indie(s)?' Independent shop.':'');
 function check(s,id){ // rough chance the shop is open when you pass: triangle between earliest and latest, peak at planned
   const e=eta(s.km,id),q=hours(s,e);if(s.kind==='water'||!s.oh||/^(Hours|Check)/.test(q.t))return q;
   const a=eta(s.km,id,-1),b=eta(s.km,id,1);if(b-a<6e4)return{...q,ch:q.closed?0:1};
@@ -242,7 +242,7 @@ function theme(){ // auto: dark once most of the route in view is ridden in the 
   if(!map||!R)return;let want=$('theme').value==='night';
   if($('theme').value==='auto'){const b=map.getBounds();let n=0,all=0;for(const p of R.P)if(b.contains([p[0],p[1]])){all++;if(isNight(p[3]))n++}want=all?n/all>(dark?.4:.6):dark}
   if(want===dark)return;dark=want;map.setStyle('https://tiles.openfreemap.org/styles/'+(dark?'fiord':'liberty'),{diff:false})}
-function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${span(s.km)}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));d.append(gmap(s));
+function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${span(s.km)}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));if(note(s))d.append(el('span','sm',note(s).trim()));d.append(gmap(s));
   const b=el('button','main','Add stop');b.onclick=()=>{add(s);popup.remove()};d.append(b);popup=new maplibregl.Popup({maxWidth:'280px'}).setLngLat([s.lon,s.lat]).setDOMContent(d).addTo(map)}
 const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o)};
 const fc=()=>({type:'FeatureCollection',features:visible().flatMap(s=>{let o=1;if(s.kind!=='water'){const q=check(s);if(q.closed&&$('openonly').checked)return[];if(s.sh===0||q.ch==null)o=.35} // unknown hours and pumps without a shop are faded
@@ -273,27 +273,39 @@ async function find(){ // main server first; the backups join after 8 s if parts
     last=Date.now();busy.delete(k);await new Promise(r=>setTimeout(r,1000));if(me!==job)return;const q=queue.indexOf(k);if(q>=0)queue.splice(q,1);
     for(const e of els){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,id=e.type[0]+e.id;if(lat==null||got.has(id)||t.access==='private')continue;
       const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]||l.off>1000)continue;
-      got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
+      got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
     missing=open();if(!missing.length)missing=null;shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save();if(!missing)for(const c of live)c.abort()}}));
   clearInterval(tick);if(me!==job)return;missing=open().sort((a,b)=>a[0][3]-b[0][3]);if(!missing.length)missing=null;save();
   $('find').disabled=false;$('find').textContent=missing?'Retry missing parts':'Find shops';
   $('fstat').textContent=got.size+' places found.'+(missing?' No answer for km '+missing.map(k=>Math.round(k[0][3])+'–'+Math.round(k.at(-1)[3])).join(', ')+'. Try again later; what was found is kept.':'')}
-const stopOf=s=>({id:uid++,sid:s.id,kind:s.kind,sh:s.sh,name:s.name,oh:s.oh,addr:s.addr,lat:s.lat,lon:s.lon,km:s.km,off:s.off,side:s.side,min:s.kind==='water'?5:15,buy:''});
+const stopOf=s=>({id:uid++,sid:s.id,kind:s.kind,sh:s.sh,br:s.br,wd:s.wd,name:s.name,oh:s.oh,addr:s.addr,lat:s.lat,lon:s.lon,km:s.km,off:s.off,side:s.side,min:s.kind==='water'?5:15,buy:''});
 function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops.');skip.delete(s.id);stops.push(stopOf(s));render();save()}
 
 /* suggestions: walk along the route, and at each step take the place closest to the wanted riding time since the last refill.
    Your own and edited stops stay; only untouched suggestions are replaced. */
 const skip=new Set(); // places you removed
 const isRefill=s=>!!(s.sid||s.buy.trim()),isFood=s=>isRefill(s)&&s.kind!=='water';
-const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-function bonus(s){ // up to 1 h of detour in timing for the favourite, 9 min less per place in the list. Longest match wins, so "Coop Pronto" is not "Coop"
-  if(s.kind==='fuel'&&s.sh!==1)return 0;const list=$('pref').value.split(/[,;\n]/).map(plain).filter(Boolean),find=t=>{const n=' '+plain(t||'')+' ';let m=-1;list.forEach((p,i)=>{if(n.includes(' '+p+' ')&&(m<0||p.length>list[m].length))m=i});return m};
-  let i=find(s.name);const j=find(s.br);if(i<0||j>=0&&list[j].length>list[i].length)i=j;return i<0?0:Math.max(.2,1-i*.15)}
+const plain=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+/* Favourites per country, best first. "petrol stations" stands for the shop of any big petrol brand. Add a country here. */
+const PREF={ch:'migrolino, Coop Pronto, Migros, Coop, Volg',de:'REWE To Go, petrol stations, REWE, Edeka, Lidl, Aldi'};
+const FUEL='aral|shell|esso|totalenergies|avia|omv|eni|agip|orlen|tamoil|agrola|socar|migrol|westfalen|ruedi russel|q1|texaco|q8',CHAIN=new RegExp(` (${FUEL}|migros|migrolino|coop|volg|denner|spar|aldi|lidl|rewe|edeka|netto|penny|kaufland|marktkauf|nahkauf|nah und gut|e center|tegut|globus|famila|avec|k kiosk|billa|hofer|mpreis|carrefour|intermarche|auchan|leclerc|super u|monoprix|conad|esselunga|eurospin|kamps|backwerk) `);
+const words=s=>` ${plain(s.name)} ${plain(s.br)} `;
+const petrol=s=>(s.kind==='fuel'&&s.sh!==0&&chain(s))||(s.kind==='convenience'&&new RegExp(` (${FUEL}) `).test(words(s)));
+const chain=s=>!!s.wd||CHAIN.test(words(s))||(s.kind==='fuel'&&/ (star|jet|hem|total|bp) /.test(words(s)));
+const indie=s=>s.sid||s.id?s.kind!=='water'&&s.wd===false&&!chain(s):false;
+let prefFor=null;
+function prefs(){const c=$('cc').value;if(c===prefFor)return;prefFor=c;let v=null;try{v=localStorage.getItem('rsp:pref:'+c)}catch(e){}$('pref').value=v??PREF[c]??''}
+function bonus(s){ // up to 1 h of timing for the top favourite, 9 min less per place. Longest match wins, so "Coop Pronto" is not "Coop"
+  const list=$('pref').value.split(/[,;\n]/).map(plain).filter(Boolean);let i=-1;
+  if(s.kind!=='fuel'||s.sh===1){const w=words(s);list.forEach((p,k)=>{if(w.includes(' '+p+' ')&&(i<0||p.length>list[i].length))i=k})}
+  const g=list.indexOf('petrol stations');if(g>=0&&petrol(s)&&(i<0||g<i))i=g;
+  return i<0?0:Math.max(.2,1-i*.15)}
 function cost(s,h,want){ // in hours: how far off the wanted time, plus penalties
   let c=h>want?(h-want)*1.5:want-h;c+=s.off/1200;if(s.kind==='water')return c;
   const q=check(s);if(q.closed)return null;
-  if(q.ch==null){const n=eta(s.km).getHours();const bad=n>=21||n<7||eta(s.km).getDay()===0;c+=bad?2:.6;if(!bad)c-=bonus(s)/2}else c+=(1-q.ch)*3-(q.ch>=.8?bonus(s):0);
-  if(s.kind==='fuel'){if(s.sh===0)return null;c+=s.sh?.1:.5}else if(s.kind!=='supermarket'&&!bonus(s))c+=.15;
+  if(q.ch==null){const n=eta(s.km).getHours();const bad=n>=21||n<7||eta(s.km).getDay()===0;c+=bad?2:.6;if(!bad)c-=bonus(s)/2}else c+=(1-q.ch)*5-(q.ch>=.8?bonus(s):0);
+  if(s.kind==='fuel'){if(s.sh===0)return null;c+=s.sh?.1:chain(s)?.25:.5}else if(s.kind!=='supermarket'&&!bonus(s))c+=.15;
+  if(!chain(s))c+=1.2; // big chains are more predictable; a likely open independent still beats a doubtful chain
   return c}
 function fill(every,counts,pool,gap,avoid,notes){
   const end=ride(R.km);let last=0,from=null; // from: where a stretch without any find began
@@ -326,7 +338,7 @@ function list(){
   $('filters').hidden=!shops.length;const ul=$('shops');ul.replaceChildren();if(!shops.length)return;
   const from=+$('from').value||0,only=$('openonly').checked,have=new Set(stops.map(s=>s.sid));let n=0,more=false;
   for(const s of visible()){if(s.km<from)continue;const h=check(s);if(only&&h.closed)continue;if(n===40){more=true;break}n++;
-    const li=el('li','shop'),m=el('div'),nm=el('b','',s.name);nm.style.color=KINDS[s.kind][1];m.append(nm,el('span','sm',`${KINDS[s.kind][0]}, ${where(s)}, ${span(s.km)}. `),el('span','sm '+h.c,h.t),el('span','sm',pump(s)));m.style.cursor='pointer';m.onclick=()=>{map?.jumpTo({center:[s.lon,s.lat],zoom:14});if(map)pop(s)};
+    const li=el('li','shop'),m=el('div'),nm=el('b','',s.name);nm.style.color=KINDS[s.kind][1];m.append(nm,el('span','sm',`${KINDS[s.kind][0]}, ${where(s)}, ${span(s.km)}. `),el('span','sm '+h.c,h.t),el('span','sm',note(s)));m.style.cursor='pointer';m.onclick=()=>{map?.jumpTo({center:[s.lon,s.lat],zoom:14});if(map)pop(s)};
     const b=el('button','',have.has(s.id)?'Added':'Add');b.disabled=have.has(s.id);b.setAttribute('aria-label','Add '+s.name);b.onclick=()=>add(s);li.append(el('span','badge',s.km.toFixed(1)),m,b);ul.append(li)}
   if(!n)ul.append(el('li','sm','Nothing matches from this km. Widen the distance or show closed shops.'));if(more)ul.append(el('li','sm','Showing the next 40. Raise “From km” to see further along.'))}
 const T=[];
@@ -338,12 +350,12 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
     const r=el('div','row'),num=(txt,v,fn,ev,st)=>{const l=el('label','',txt),i=el('input');i.type='number';i.min=0;i.step=st;i.value=v;i[ev]=()=>{if(i.value!=='')fn(Math.max(0,+i.value))};l.append(i);return l};
     const x=el('button','x','Remove');x.onclick=()=>{stops=stops.filter(q=>q!==s);if(s.sid)skip.add(s.sid);render();save();say('Stop removed.',()=>{skip.delete(s.sid);stops.push(s);render();save()})};
     r.append(num('Stop, min',s.min,v=>{s.min=v;mine();times();save()},'oninput',5),num('km',+s.km.toFixed(1),v=>{s.km=Math.min(v,R.km);mine();render();save()},'onchange',.1));if(s.sid)r.append(gmap(s));r.append(x);li.append(top,info,ta,r);ol.append(li);
-    T.push(()=>{e.textContent=span(s.km,s.id);if(s.sid){const q=check(s,s.id);h.textContent=q.t+(pump(s)&&'.'+pump(s));h.className=q.c}})}
+    T.push(()=>{e.textContent=span(s.km,s.id);if(s.sid){const q=check(s,s.id);h.textContent=q.t+(note(s)&&'.'+note(s));h.className=q.c}})}
   if(stops.length)gap(prev,R.km);
   for(const p of pins)p.remove();pins=map?stops.map((s,i)=>{const m=el('div','pin',String(i+1));m.title=s.name;return new maplibregl.Marker({element:m,anchor:'bottom'}).setLngLat(s.lat!=null?[s.lon,s.lat]:at(s.km)).addTo(map)}):[];
   times()}
 const labels=()=>{for(const i of['fast','slow'])$(i+'V').textContent=$(i).value};
-function times(){if(!R)return;labels();pace();for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
+function times(){if(!R)return;labels();prefs();pace();for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
   $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${span(R.km+1e-6)}, ${dur(ride(R.km)+st)} in total, ${dur(st)} stopped. ${(R.km/ride(R.km)).toFixed(1)} km/h average while riding${R.up==null?', climbs not counted because this GPX has no elevation':''}.`;
   findNights();if(map?.getSource('s')){map.getSource('r').setData(line());map.getSource('n').setData(nightLine());map.getSource('s').setData(fc());theme()}profile();graph();list()}
 function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const N='http://www.w3.org/2000/svg',mk=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
@@ -374,7 +386,7 @@ function graph(){
   const path=j=>ks.map(k=>`${X(k).toFixed(1)},${Y(+eta(k,0,j)).toFixed(1)}`);mk('polygon',{points:[...path(-1),...path(1).reverse()].join(' '),fill:'#ffcc00','fill-opacity':.55});
   // your stops, then the best few candidates in each part of the route
   const show=stops.filter(s=>s.km>=k0&&s.km<=k1).map(s=>({s,own:true,q:s.sid?check(s,s.id):null})),clear=(k,g)=>show.every(o=>Math.abs(X(o.s.km)-X(k))>=g),bins=Math.max(4,Math.floor((W-L)/70)),cand=[];
-  for(const s of visible())if(s.kind!=='water'&&s.sh!==0&&s.km>=k0&&s.km<=k1&&!stops.some(x=>x.sid===s.id)){const q=check(s);if(!q.closed)cand.push({s,q,bin:Math.min(bins-1,Math.floor((s.km-k0)/(k1-k0)*bins)),p:(q.ch==null?1.2:(1-q.ch)*3)+s.off/1200+(s.kind==='supermarket'?0:.15)})}
+  for(const s of visible())if(s.kind!=='water'&&s.sh!==0&&s.km>=k0&&s.km<=k1&&!stops.some(x=>x.sid===s.id)){const q=check(s);if(!q.closed)cand.push({s,q,bin:Math.min(bins-1,Math.floor((s.km-k0)/(k1-k0)*bins)),p:(q.ch==null?1.2:(1-q.ch)*3)+s.off/1200+(s.kind==='supermarket'?0:.15)+(chain(s)?0:.6)})}
   cand.sort((a,b)=>a.p-b.p);const used={};for(const c of cand)if((used[c.bin]||0)<2&&clear(c.s.km,12)){used[c.bin]=(used[c.bin]||0)+1;show.push(c)}
   for(const o of show){const{s,q}=o;if(o.own&&!s.sid||s.kind==='water')continue;const x=X(s.km);let iv=null;if(q.ch!=null)try{iv=ohc.get($('cc').value+s.oh).getOpenIntervals(new Date(t0),new Date(t1))}catch(e){}
     if(!iv){mk('line',{x1:x,x2:x,y1:Y(+eta(s.km,s.id||0,1))-12,y2:Y(+eta(s.km,s.id||0,-1))+12,stroke:'#5c5c5c','stroke-width':2,'stroke-dasharray':'3 4'});continue}
@@ -384,14 +396,14 @@ function graph(){
     const q=s.sid?check(s,s.id):null;if(q?.ch!=null&&x-lx>40){mk('text',{x,y:T-8,'font-size':13,'font-weight':700,'text-anchor':'middle'},Math.round(q.ch*100)+'%');lx=x}});
   const cross=mk('line',{y1:T,y2:B,stroke:'#141414','stroke-dasharray':'2 3',visibility:'hidden','pointer-events':'none'});
   const near=e=>{const b=v.getBoundingClientRect(),x=e.clientX-b.left;let m=null;for(const o of show){const g=Math.abs(X(o.s.km)-x);if(g<16&&(!m||g<m.g))m={...o,g}}return m};
-  const tip=(o,act)=>{const t=$('tip'),{s,q}=o,x=X(s.km);t.replaceChildren(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${span(s.km,o.own?s.id:undefined)}`));if(q)t.append(el('span',q.c,q.t+(pump(s)&&'.'+pump(s))));
+  const tip=(o,act)=>{const t=$('tip'),{s,q}=o,x=X(s.km);t.replaceChildren(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${span(s.km,o.own?s.id:undefined)}`));if(q)t.append(el('span',q.c,q.t+(note(s)&&'.'+note(s))));
     if(act&&!o.own){const b=el('button','main','Add stop');b.onclick=()=>add(s);t.append(b)}else if(!o.own)t.append(el('span','sm','Click to add'));t.style.left=Math.max(6,Math.min(W-256,x+(x>W/2?-266:16)))+'px';t.style.top='100px';t.hidden=false;cross.setAttribute('x1',x);cross.setAttribute('x2',x);cross.setAttribute('visibility','visible')};
   v.onmousemove=e=>{if(pinned)return;const o=near(e);if(o)tip(o,false);else{$('tip').hidden=true;cross.setAttribute('visibility','hidden')}};v.onmouseleave=()=>{if(!pinned)$('tip').hidden=true};
   v.onclick=e=>{const o=near(e);pinned=o;if(o)tip(o,true);else $('tip').hidden=true};
 }
 function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}.`));
   const t=el('table'),h=el('thead'),hr=el('tr');const two2=fast()+slow()>0;for(const x of['km',...(two2?['Earliest','Planned','Latest']:['Arrive']),'Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
-  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;g.append(el('b','',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q?.t,s.min+' min'].filter(Boolean).join(', ')));r.append(el('td','k',Math.round(s.km)),...(two2?[el('td','t',day(eta(s.km,s.id,-1)))]:[]),el('td','t',day(w)),...(two2?[el('td','t',day(eta(s.km,s.id,1)))]:[]),g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
+  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;g.append(el('b','',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));r.append(el('td','k',Math.round(s.km)),...(two2?[el('td','t',day(eta(s.km,s.id,-1)))]:[]),el('td','t',day(w)),...(two2?[el('td','t',day(eta(s.km,s.id,1)))]:[]),g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
@@ -402,7 +414,7 @@ addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('
 for(const i of['speed','start','cc','watt','kg','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=()=>{list();graph()};
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
-$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;for(const i of['shopH','waterH','pref']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
