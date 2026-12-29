@@ -26,7 +26,9 @@ a{color:var(--accent)}
 .sm{font-size:13px;color:var(--mute)}.bad{color:var(--red);font-weight:500}.good{color:var(--ok);font-weight:500}.warn{color:var(--warn);font-weight:500}
 header{padding:8px 14px 9px;border-bottom:1px solid var(--line);display:grid;gap:7px}
 header .bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-h1{font-size:19px;line-height:1.2;font-weight:600;margin:0;flex:1 1 200px;overflow-wrap:anywhere}
+h1{font-size:19px;line-height:1.2;font-weight:600;margin:0;flex:0 1 auto;overflow-wrap:anywhere}
+#vers{display:flex;flex-wrap:wrap;gap:4px;align-items:center;flex:1 1 220px}#vers form{display:flex;gap:4px}#vers input{width:170px}
+.chip{max-width:200px;min-height:28px;border:1px solid var(--line);color:var(--ink);font-weight:400}.chip span{overflow:hidden;text-overflow:ellipsis}.chip[aria-current]{background:#edf2fb;border-color:var(--accent);color:var(--accent);font-weight:600}
 label.f{display:inline-flex;gap:7px;align-items:center;color:var(--mute)}label.f input,label.f select{color:var(--ink)}
 #speed{width:66px}
 #file{position:absolute;opacity:0;width:1px;height:1px}label.btn:has(+#file:focus-visible){outline:2px solid var(--accent)}
@@ -78,7 +80,9 @@ ol,ul{list-style:none;margin:0;padding:0}
 .shop>b{font-size:14px}.shop .m{cursor:pointer;overflow-wrap:anywhere}.shop .m b{font-weight:600}.shop button{min-height:26px;padding:0 6px}
 .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;flex:none}
 .filters{flex-basis:100%;display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;font-size:13px}.filters label{display:inline-flex;align-items:center;gap:4px;min-height:26px}#kinds{display:contents}.filters input[type=number]{width:62px;min-height:26px}
-#set{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(420px,100vw);overflow-y:auto;background:#fff;box-shadow:0 0 24px #0005;padding:0 18px 40px}#set>.row:first-child{position:sticky;top:0;background:var(--accent);color:#fff;margin:0 -18px 12px;padding:8px 10px 8px 18px;justify-content:space-between}#set>.row h2{font-size:18px;font-weight:500}#setx{color:#fff}#setx:hover{background:#224f97}
+#set,#plans{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(420px,100vw);overflow-y:auto;background:#fff;box-shadow:0 0 24px #0005;padding:0 18px 40px}#set>.row:first-child,#plans>.row:first-child{position:sticky;top:0;background:var(--accent);color:#fff;margin:0 -18px 12px;padding:8px 10px 8px 18px;justify-content:space-between}#set>.row h2,#plans>.row h2{font-size:18px;font-weight:500}#setx,#plansx{color:#fff}#setx:hover,#plansx:hover{background:#224f97}
+#plans{width:min(600px,100vw)}#plans h3{font-size:15px;font-weight:600;margin:18px 0 4px;overflow-wrap:anywhere}#plans h3 span{font-weight:400;color:var(--mute)}
+.ver{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding:5px 8px;margin:0 -8px;border-top:1px solid var(--line)}.ver.now{background:#edf2fb}.ver .nm{justify-content:flex-start;padding:0;min-height:24px;max-width:100%;font-weight:600;white-space:normal;text-align:left;overflow-wrap:anywhere}.ver .nm:hover{background:none;text-decoration:underline}.ver .row{gap:0;flex-wrap:nowrap}.ver .row button{padding:4px 7px}.ver form{display:flex;gap:4px}
 #set h3{font-size:15px;font-weight:600;margin:22px 0 10px}#set .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}#set label.f{display:grid;gap:3px}#set label.f+label.f,#set .chk{margin-top:12px}#set .grid label.f+label.f{margin:0}#set .f input,#set .f select{width:100%;min-height:36px;font-size:16px}
 .chk{display:flex;gap:8px;align-items:center}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b3036;color:#fff;padding:9px 14px;border-radius:4px;z-index:9;display:flex;gap:14px;align-items:center;max-width:90vw}#msg button{color:#a9c8ff}#msg button:hover{background:#444b54}
@@ -99,10 +103,10 @@ ol,ul{list-style:none;margin:0;padding:0}
 </head>
 <body>
 <header>
-  <div class="bar"><h1 id="name">Ride stop planner</h1>
+  <div class="bar"><h1 id="name">Ride stop planner</h1><div id="vers" aria-label="Versions of this plan"></div>
   <label class="f" for="speed">Flat speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="26"></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
-  <div class="row"><label class="btn" for="file">Open GPX or plan</label><input id="file" type="file" accept=".gpx,.json,application/gpx+xml"><button id="setb" aria-expanded="false" aria-controls="set">Settings</button><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div></div>
+  <div class="row"><label class="btn" for="file">Open GPX or plan</label><input id="file" type="file" accept=".gpx,.json,application/gpx+xml"><button id="plansb" aria-expanded="false" aria-controls="plans">All plans</button><button id="setb" aria-expanded="false" aria-controls="set">Settings</button><button id="save" disabled title="A file you can keep as a backup or open on another computer">Save plan as file</button><button id="print" class="main" disabled>Print list</button></div></div>
   <dl id="sum" hidden></dl>
 </header>
 <div id="drop"><svg viewBox="0 0 680 190" aria-hidden="true"><rect y="0" width="680" height="46" fill="var(--night)"/><path d="M0 178L150 142L260 112L350 58L470 42L680 0V-20H0Z" fill="none"/><path d="M0 180L150 140L260 106L350 46L470 26L680 -14V22L470 56L350 74L260 124L150 150Z" fill="var(--slow)" opacity=".45"/><path d="M0 180L150 146L260 116L350 60L470 42L680 4V46L470 76L350 92L260 136L150 156Z" fill="var(--fast)" opacity=".5"/><g fill="var(--open)"><g opacity=".25"><rect x="146" y="60" width="8" height="130"/><rect x="346" y="20" width="8" height="150"/><rect x="516" y="0" width="8" height="120"/></g><rect x="146" y="141" width="8" height="16"/><rect x="346" y="47" width="8" height="44"/><rect x="516" y="20" width="8" height="49"/></g><path d="M0 180L150 146L260 116L350 60L470 42L680 4" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>
@@ -145,6 +149,11 @@ ol,ul{list-style:none;margin:0;padding:0}
   <label class="f" for="pref"><span>Preferred shops in <span class="ccn"></span>, best first</span><input id="pref"></label>
   <label class="chk"><input id="no247" type="checkbox"> <span>Ignore 24/7 petrol stations in <span class="ccn"></span> unless a shop is listed</span></label>
   <p class="sm">24/7 often means the pumps, not a shop.</p>
+</aside>
+<aside id="plans" aria-label="All plans" hidden>
+  <div class="row"><h2>All plans</h2><button id="plansx">Close</button></div>
+  <p class="sm">Changes go into the open version by themselves. Plans are kept in this browser only, and clearing its data deletes them. “Save plan as file” is your backup.</p>
+  <div id="plist"></div>
 </aside>
 <div id="msg" role="status" hidden></div>
 <div id="sheet"></div>
@@ -195,7 +204,7 @@ function pace(){const f=speed(),D=Math.max(f,+$('down').value||f),W=Math.max(50,
   R.grade.forEach((g,i)=>{let v=f;if(g>.001){const k=Math.round(g*1000);if(!memo.has(k))memo.set(k,Math.min(f,Math.max(3,climb(k/1000,W,kg))));v=memo.get(k)}else v=f+(D-f)*Math.min(1,Math.max(0,-g)/.04);h+=(Math.min(R.km,(i+1)*CELL)-i*CELL)/v;hoursAt.push(h)})}
 const ride=km=>{const i=Math.min(hoursAt.length-2,Math.floor(km/CELL)),a=i*CELL,b=Math.min(R.km,a+CELL),t=b>a?Math.min(1,Math.max(0,(km-a)/(b-a))):1;return hoursAt[i]+t*(hoursAt[i+1]-hoursAt[i])};
 function locate(lon,lat){let best=[1e9];const S=R.S;for(let i=1;i<S.length;i++){const d=segd([lon,lat],S[i-1],S[i]);if(d[0]<best[0])best=[d[0],S[i-1][3]+d[1]*(S[i][3]-S[i-1][3]),d[2]]}return{off:best[0]*1000,km:best[1],side:best[2]}}
-function at(km){const P=R.P;let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][3]<=km?a=m:b=m}const t=P[b][3]>P[a][3]?Math.min(1,Math.max(0,(km-P[a][3])/(P[b][3]-P[a][3]))):0;return[P[a][0]+t*(P[b][0]-P[a][0]),P[a][1]+t*(P[b][1]-P[a][1])]}
+function at(km,P=R.P){let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][3]<=km?a=m:b=m}const t=P[b][3]>P[a][3]?Math.min(1,Math.max(0,(km-P[a][3])/(P[b][3]-P[a][3]))):0;return[P[a][0]+t*(P[b][0]-P[a][0]),P[a][1]+t*(P[b][1]-P[a][1])]}
 function parse(txt){
   const d=new DOMParser().parseFromString(txt,'text/xml');if(d.getElementsByTagName('parsererror').length)throw Error('This is not a readable GPX file.');
   const tag=t=>[...d.getElementsByTagNameNS('*',t)];let q=tag('trkpt');if(!q.length)q=tag('rtept');
@@ -261,26 +270,101 @@ const spare=w=>{const b=backup(w);return b?`Backup if it is off: ${b.t}.`:hole(w
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
 const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,pend,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,slow:$('slow').value,down:$('down').value,...Object.fromEntries(FUEL_IN.map(i=>[i,$(i).value]))});
-let full=false;
-function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
-function restore(p){for(const i of['speed','watt','kg','down',...FUEL_IN,...(p.slow?['fast','slow']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
+/* Versions live in IndexedDB: list (names and dates), data (stops, shops, values), routes (points, shared by the versions of a route).
+   Every change is saved into the open version V. V.rev tells whether another tab has changed it since. Without IndexedDB
+   the page falls back to one plan per route name in localStorage. */
+const STORES=['list','data','routes'],newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let db=null,V=null,bad=false,force=false; // bad: the last save failed
+const ready=new Promise(ok=>{try{const q=indexedDB.open('rsp',1);q.onupgradeneeded=()=>{for(const s of STORES)q.result.createObjectStore(s,{keyPath:'id'})};q.onsuccess=()=>ok(db=q.result);q.onerror=()=>ok(null)}catch(e){ok(null)}});
+const tx=fn=>new Promise((ok,no)=>{const t=db.transaction(STORES,'readwrite');t.oncomplete=()=>ok();t.onabort=()=>no(t.error||Error('aborted'));fn(...STORES.map(s=>t.objectStore(s)))});
+const ask1=(s,m,...a)=>new Promise((ok,no)=>{const q=db.transaction(s).objectStore(s)[m](...a);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}),dbGet=(s,id)=>ask1(s,'get',id),dbList=()=>ask1('list','getAll');
+const sig=p=>JSON.stringify([...['speed','start','cc','watt','kg','fast','slow','down',...FUEL_IN].map(i=>p[i]),(p.stops||[]).map(({id,...s})=>s)]); // what you decide, without the loaded shops
+const state=key=>[key,shops.length,missing?.length,pend].join();
+function save(){if(!R)return;
+  if(!db){try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));bad=false}catch(e){if(!bad)say('This browser could not remember the plan. Use “Save plan as file” to keep it.');bad=true}return}
+  const c=V;if(!c)return;const p=plan(),key=sig(p),all=state(key);if(c.rev&&all===c.all)return;
+  if(!c.rev||key!==c.key)c.updated=Date.now();c.key=key;c.all=all;c.next={p,m:{start:p.start,n:stops.length,fin:+eta(R.km+1e-6),km:R.km}};draft(c,p);if(!c.busy)c.busy=store(c)}
+/* A database write can be lost when the page closes right after a change, so the change also goes into a small draft at once.
+   The draft is gone when the write is done, and used on the next start if the write never happened. */
+const draftKey=id=>'rsp:draft:'+id;
+function draft(c,{shops,missing,pend,...p}){try{localStorage.setItem(draftKey(c.id),JSON.stringify({revs:[c.rev,c.going],p}))}catch(e){}}
+function drafted(id){try{return JSON.parse(localStorage.getItem(draftKey(id)))}catch(e){return null}}
+const undraft=id=>{try{localStorage.removeItem(draftKey(id))}catch(e){}};
+async function store(c){while(c.next){const n=c.next;c.next=null;try{await write(c,n);if(bad){bad=false;vers()}}catch(e){c.all='';if(!bad){bad=true;say('This browser could not save your last changes. Use “Save plan as file” to keep them.');vers()}}}c.busy=null;if(!$('plans').hidden)plansList()}
+async function write(c,{p,m}){const rev=c.going=newId(),was=c.id;let id=c.id,name=c.name,made=c.made,clash=false;
+  await tx((L,D,G)=>{L.get(c.id).onsuccess=e=>{const old=e.target.result;clash=!!c.rev&&old?.rev!==c.rev;if(clash){id=newId();name=c.name+' (copy)';made=Date.now()}else if(old)name=old.name;
+    L.put({id,rid:c.rid,route:c.route,name,made,updated:c.updated,rev,...m});D.put({...p,id});G.get(c.rid).onsuccess=g=>{if(!g.target.result)G.put({id:c.rid,name:c.route,pts:c.pts})}}});
+  Object.assign(c,{id,name,made,rev});if(!c.next||id!==was)undraft(was);if(clash&&c===V){point();vers();say(`This version was changed or deleted in another tab. Your changes here are kept as “${name}”.`)}}
+const point=()=>{for(const s of['sessionStorage','localStorage'])try{V?window[s].setItem('rsp:open',V.id):window[s].removeItem('rsp:open')}catch(e){}}; // each tab reopens its own version
+let turn=ready;const step=f=>turn=turn.then(f).catch(e=>say(e instanceof SyntaxError?'This is not a readable plan file.':e?.name&&e.name!=='Error'?'This browser could not read or change its saved plans.':e.message)); // one at a time
+async function settled(retry){ // everything saved before another plan opens
+  save();while(V?.busy)await V.busy;if(!bad||force||!V){force=false;return true}
+  say(`“${V.name}” has changes this browser could not save. Use “Save plan as file” first.`,()=>{force=true;step(retry)},{label:'Open the other plan anyway'});return false}
+const free=(list,want='Version 1')=>{const has=new Set(list.map(m=>m.name));if(!has.has(want))return want;const b=want.replace(/ \d+$/,'');let n=2;while(has.has(b+' '+n))n++;return b+' '+n};
+const latest=l=>[...l].sort((a,b)=>b.updated-a.updated);
+async function openVersion(id){if(V?.id===id||!await settled(()=>openVersion(id)))return;const[m,p]=await Promise.all([dbGet('list',id),dbGet('data',id)]),g=m&&await dbGet('routes',m.rid);if(!m||!p||!g){vers();throw Error('This version is no longer there.')}const d=drafted(id),late=d?.revs?.includes(m.rev)&&sig(d.p)!==sig(p);if(!late)undraft(id);open(m.route,g.pts,late?{...p,...d.p}:p,{...m,pts:g.pts,late})}
+function alike(pts,T){const G=build('',pts);if(Math.abs(G.km-T.km)>.5||(G.up==null)!==(T.up==null))return false;for(let k=0;k<=G.km;k++)if(dist(at(k,G.P),at(Math.min(k,T.km),T.P))>.1)return false;return true}
+const oldPlan=n=>{try{return JSON.parse(localStorage.getItem(keyOf(n)))}catch(e){return null}}; // from before there were versions
+/* A GPX opens the version you changed last on that route. A plan file, or a plan from before versions, is added as a version of its own. */
+async function place(name,pts,p,old){
+  if(!db)return open(name,pts,p||oldPlan(name));if(!await settled(()=>place(name,pts,p,old)))return;
+  const list=latest((await dbList()).filter(m=>m.route===name)),T=build(name,pts);let rid=null,note='';
+  for(const r of new Set(list.map(m=>m.rid))){const g=await dbGet('routes',r);if(g&&alike(g.pts,T)){rid=r;pts=g.pts;break}}
+  const mine=list.filter(m=>m.rid===rid);
+  if(p){for(const m of mine)if(sig(await dbGet('data',m.id)||{})===sig(p)){await openVersion(m.id);if(old)forget(name);else say(`This plan is already in your list as “${m.name}”.`);return}}
+  else if(mine.length)return openVersion(mine[0].id);
+  else if(old=oldPlan(name))p=old;
+  else if(list.length){p=await dbGet('data',list[0].id);if(p){p={...p,len:-1,pend:null};note=`The route changed, so this is a new plan with the stops from “${list[0].name}”. The old one is under “All plans”.`}}
+  open(name,pts,p,{id:newId(),rid:rid||newId(),route:name,made:Date.now(),name:free(mine,p&&!note&&typeof p.version==='string'&&p.version.trim()||undefined)});V.pts=slim();
+  if(note)say(note);const c=V;while(c.busy)await c.busy;if(old&&c.rev)forget(name)}
+const forget=n=>{try{localStorage.removeItem(keyOf(n));if(JSON.parse(localStorage.getItem('rsp:last'))?.name===n)localStorage.removeItem('rsp:last')}catch(e){}};
+async function copy(id,want){if(V?.id===id){save();while(V.busy)await V.busy;if(bad)throw Error('This browser could not save, so there is no new version. Use “Save plan as file” to keep this one.')}
+  const m=await dbGet('list',id),p=await dbGet('data',id);if(!m||!p){vers();throw Error('This version is no longer there.')}
+  const n={...m,id:newId(),rev:newId(),made:Date.now(),updated:Date.now(),name:free((await dbList()).filter(x=>x.rid===m.rid),want||m.name)};await tx((L,D)=>{L.put(n);D.put({...p,id:n.id})});navigator.storage?.persist?.().catch(()=>{});return n}
+async function rename(id,want){want=want.trim();const l=await dbList(),m=l.find(x=>x.id===id);if(!m||!want||want===m.name)return;const name=free(l.filter(x=>x.rid===m.rid&&x.id!==id),want);
+  await tx(L=>{L.get(id).onsuccess=e=>e.target.result&&L.put({...e.target.result,name})});if(V?.id===id)V.name=name}
+async function drop(id){const was=V?.id===id;if(was){save();while(V.busy)await V.busy}
+  const m=await dbGet('list',id),p=await dbGet('data',id),g=m&&await dbGet('routes',m.rid);if(!m)return;undraft(id);
+  await tx((L,D,G)=>{L.delete(id);D.delete(id);L.getAll().onsuccess=e=>{if(!e.target.result.some(x=>x.rid===m.rid))G.delete(m.rid)}});
+  if(was){halt();V=null;const l=latest(await dbList()),n=l.find(x=>x.rid===m.rid)||l[0];if(n)await openVersion(n.id);else shutPlan()}
+  say(`“${m.name}” deleted.`,()=>step(async()=>{await tx((L,D,G)=>{L.put(m);D.put(p);G.put(g)});if(was)await openVersion(id);redraw()}),{keep:true})}
+function shutPlan(){halt();loading=again=false;pend=missing=null;R=V=null;stops=[];shops=[];popup?.remove();point();$('app').hidden=$('sum').hidden=true;$('drop').hidden=false;$('save').disabled=$('print').disabled=true;$('name').textContent='Ride stop planner';vers();size()}
+/* the versions of this route in the header, and the list of all plans */
+const redraw=()=>Promise.all([vers(),$('plans').hidden?0:plansList()]);
+const when=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).replace(',','');
+const about=m=>`Start ${m.start?when(m.start):'not set'}, finish ${day(new Date(m.fin))}, ${m.n} stop${m.n===1?'':'s'}`;
+function nameForm(v,label,ok,off){const f=el('form'),i=el('input'),b=el('button','main',label);i.value=v;i.maxLength=60;i.setAttribute('aria-label','Name of the version');f.append(i,b);f.onsubmit=e=>{e.preventDefault();if(i.value.trim()){b.disabled=true;ok(i.value.trim())}};f.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();off()}};setTimeout(()=>i.select());return f}
+async function vers(){const box=$('vers');if(!db||!V){box.replaceChildren();return}const l=(await dbList().catch(()=>[])).filter(m=>m.rid===V?.rid).sort((a,b)=>a.made-b.made);if(!V)return;
+  const chips=l.map(m=>{const b=el('button','chip');b.append(el('span','',m.name));b.title=`${m.name}. ${about(m)}`;if(m.id===V.id)b.setAttribute('aria-current','true');b.onclick=()=>step(()=>openVersion(m.id));return b});
+  const add=el('button','','+ New version');add.title='Copies the open version, so you can try something else';add.onclick=()=>{const f=nameForm(free(l,`Version ${l.length+1}`),'Create',n=>step(async()=>{try{const m=await copy(V.id,n);V={...m,pts:V.pts,key:V.key,all:V.all};point();say(`You are now in “${m.name}”. The version you copied stays as it was.`)}finally{redraw()}}),vers);add.replaceWith(f)};
+  box.replaceChildren(...chips,add,...(bad?[el('span','bad','Not saved')]:[]));size()}
+async function plansList(){const box=$('plist');if(box.querySelector('form'))return;if(!db){box.replaceChildren(el('p','bad','This browser does not allow a list of plans here. It remembers one plan per route.'));return}
+  const l=latest(await dbList()),out=[];if(box.querySelector('form'))return;
+  for(const rid of new Set([V?.rid,...l.map(m=>m.rid)])){const g=l.filter(m=>m.rid===rid);if(!g.length)continue;const h=el('h3','',g[0].route+' ');h.append(el('span','',g[0].km.toFixed(0)+' km'));out.push(h);
+    for(const m of g){const now=m.id===V?.id,d=el('div','ver'+(now?' now':'')),a=el('div'),n=el('button','nm',m.name),bar=el('div','row'),b=(t,f)=>{const x=el('button','',t);x.setAttribute('aria-label',`${t} ${m.name}`);x.onclick=f;bar.append(x)};n.onclick=()=>step(()=>openVersion(m.id));if(now)n.title='Open now';
+      a.append(n,el('div','sm',about(m)),el('div','sm',`${now?'Open now, changed ':'Changed '}${when(m.updated)}`));if(!now)b('Open',n.onclick);b('Duplicate',()=>step(()=>copy(m.id)).then(redraw));
+      b('Rename',()=>{const done=()=>{f.remove();redraw()},f=nameForm(m.name,'Rename',v=>step(()=>rename(m.id,v)).then(done),done);n.replaceWith(f)});b('Delete',()=>step(()=>drop(m.id)).then(redraw));d.append(a,bar);out.push(d)}}
+  let rest=[];try{rest=Object.keys(localStorage).filter(k=>k.startsWith(keyOf(''))).map(k=>k.slice(keyOf('').length))}catch(e){}
+  if(!out.length)out.push(el('p','','No plans yet. Open a GPX to start one.'));if(rest.length)out.push(el('p','sm',`Also remembered from before: ${rest.join(', ')}. Open the GPX again to add ${rest.length>1?'them':'it'} here.`));box.replaceChildren(...out)}
+function restore(p){for(const i of['speed','watt','kg','down',...FUEL_IN,...(p.slow?['fast','slow']:[])])if(p[i]!=null)$(i).value=p[i];if(p.start!=null)$('start').value=p.start;if(p.cc){$('cc').value=p.cc;ccSet=!!p.ccSet}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
-function open(name,pts,p){halt();loading=again=false;pend=null;R=build(name,pts);stops=[];shops=[];focus=hk=null;win=0;$('zoom').value=0;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
-  if(!p)try{p=JSON.parse(localStorage.getItem(keyOf(name)))}catch(e){}
+function open(name,pts,p,c){const stay=!!(c&&V&&R&&c.rid===V.rid); // another version of the same route keeps the view, so the two are easy to compare
+  halt();loading=again=false;pend=null;popup?.remove();if(!$('msg').keep)$('msg').hidden=true;V=c||null;R=build(name,pts);stops=[];shops=[];missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';if(!stay){focus=hk=null;win=0;$('zoom').value=0;$('from').value=0}
   if(p)restore(p);$('drop').hidden=true;$('app').hidden=false;$('save').disabled=$('print').disabled=false;
   $('fstat').textContent=shops.length?count(shops)+' places loaded.':'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
-  pace();size();initMap();render();$('fit').onclick(); // again, now that the header has its final height
-  const go=p?.pend;save();if(missing){idle();if(go==='sug')suggest(true);else if(go==='all')find()}}
-async function load(f){if(!f)return;try{const t=await f.text();if(/\.json$/i.test(f.name)){const p=JSON.parse(t);if(!p.pts||!p.name)throw Error('This is not a plan saved by this page.');open(p.name,p.pts,p)}else open(f.name.replace(/\.gpx$/i,''),parse(t))}catch(e){say(e instanceof SyntaxError?'This is not a readable plan file.':e.message)}}
-let mt;function say(t,undo){const m=$('msg');m.replaceChildren(el('span','',t));if(undo){const b=el('button','','Undo');b.onclick=()=>{undo();m.hidden=true};m.append(b)}m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,8000)}
+  pace();size();if(!stay)initMap();render();if(!stay)$('fit').onclick(); // again, now that the header has its final height
+  if(V){V.pts??=slim();if(V.rev){if(!V.late){V.key=sig(plan());V.all=state(V.key)}V.late=false}point()}
+  const go=p?.pend;save();if(missing)idle();if(go==='sug')suggest(true);else if(missing&&go==='all')find();redraw()}
+const load=f=>f&&step(async()=>{const t=await f.text();if(/\.json$/i.test(f.name)){const p=JSON.parse(t);if(!Array.isArray(p?.pts)||!p.name)throw Error('This is not a plan saved by this page.');const{pts,...rest}=p;await place(p.name,pts,rest)}else await place(f.name.replace(/\.gpx$/i,''),parse(t))});
+let mt;function say(t,undo,{label='Undo',keep=false}={}){const m=$('msg');m.replaceChildren(el('span','',t));m.keep=keep;if(undo){const b=el('button','',label);b.onclick=()=>{m.hidden=true;undo()};m.append(b)}m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>{m.hidden=true;m.keep=false},keep?15000:8000)}
 
 /* map */
 const line=()=>({type:'Feature',properties:{},geometry:{type:'LineString',coordinates:R.S.map(p=>[p[0],p[1]])}});
 function initMap(){
   const b=R.S.reduce((b,p)=>[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])],[180,90,-180,-90]);
   $('fit').onclick=()=>{focus=null;hover(null);map?.fitBounds(b,{padding:{top:44,bottom:44,left:30,right:44},duration:0})};
-  if(map){map.fitBounds(b,{padding:{top:44,bottom:44,left:30,right:44},duration:0});return}
+  if(map){map.resize();map.fitBounds(b,{padding:{top:44,bottom:44,left:30,right:44},duration:0});return}
   try{map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',bounds:b,fitBoundsOptions:{padding:{top:44,bottom:44,left:30,right:44}}})}catch(e){map=null;$('map').textContent='The map could not start. Shops and lists still work.';return}
   map.addControl(new maplibregl.NavigationControl({showCompass:false}));map.addControl(new maplibregl.ScaleControl());
   dark=false;map.on('style.load',()=>{map.addSource('r',{type:'geojson',data:line()});map.addSource('n',{type:'geojson',data:nightLine()});map.addSource('s',{type:'geojson',data:fc()});
@@ -560,7 +644,7 @@ function graph(){
   v.onmousemove=e=>{const o=near(e);hover(o?o.s.km:kmAtX(v,e));if(pinned)return;if(o)tip(o,false);else $('tip').hidden=true};v.onmouseleave=()=>{hover(null);if(!pinned)$('tip').hidden=true};
   v.onclick=e=>{const o=near(e);if(o){pinned=o;tip(o,true)}else go(kmAtX(v,e))};
 }
-function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}. Pack ${amt.c(val('carb0'))} of carbs and ${amt.w(val('bottle'))} of water. Per hour: eat ${amt.c(val('carbG'))}, drink ${+val('drink').toFixed(2)} L.`));
+function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name+($('vers').querySelectorAll('.chip').length>1?', '+V.name:'')),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}. Pack ${amt.c(val('carb0'))} of carbs and ${amt.w(val('bottle'))} of water. Per hour: eat ${amt.c(val('carbG'))}, drink ${+val('drink').toFixed(2)} L.`));
   const t=el('table'),h=el('thead'),hr=el('tr');for(const x of['km','Arrive','Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
   for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;const ar=el('td','t');ar.append(el('div','p',day(w)),el('div','',range(s.km,s.id)));g.append(el('b','n',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));if(s.sid&&s.kind==='water')g.append(el('div','',spare(s)));r.append(el('td','k',Math.round(s.km)),ar,g,el('td','b',[s.buy.trim(),gain(s,'c')?`${amt.c(gain(s,'c'))} carbs`:'',s.water?`${+s.water.toFixed(2)} L water`:s.kind!=='water'&&fills(s)?'Fill bottles':''].filter(Boolean).join('\n')));b.append(r)}t.append(h,b);o.append(t)}
 
@@ -573,18 +657,21 @@ addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('
 for(const i of['speed','start','cc','watt','kg','down',...FUEL_IN])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=list;
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
-const panel=v=>{$('set').hidden=!v;$('setb').setAttribute('aria-expanded',v);(v?$('setx'):$('setb')).focus()};$('setb').onclick=()=>panel($('set').hidden);$('setx').onclick=()=>panel(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden)panel(false)});
+const side=v=>{if(v){panel(false);plansList()}$('plans').hidden=!v;$('plansb').setAttribute('aria-expanded',v);(v?$('plansx'):$('plansb')).focus()};$('plansb').onclick=()=>side($('plans').hidden);$('plansx').onclick=()=>side(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('plans').hidden)side(false)});addEventListener('focus',()=>{if(db&&!$('vers').querySelector('form'))redraw()});
+const panel=v=>{if(v)$('plans').hidden=true;$('set').hidden=!v;$('setb').setAttribute('aria-expanded',v);(v?$('setx'):$('setb')).focus()};$('setb').onclick=()=>panel($('set').hidden);$('setx').onclick=()=>panel(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden)panel(false)});
 const slide=v=>{win=v;profile();graph();strips();hover(null)},pan=n=>{const[a,b]=bounds();slide(Math.max(0,Math.min(R.km-(b-a),a+n*(b-a)*.8)))};$('pl').onclick=()=>pan(-1);$('pr').onclick=()=>pan(1);$('zoom').onchange=()=>slide(focus!=null?focus-$('zoom').value/2:win);$('theme').onchange=theme;$('find').onclick=()=>loading?pause():find();$('sug').onclick=()=>suggest();$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
-$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),version:V?.name,pts:slim()})],{type:'application/json'}));a.download=R.name+(V?', '+V.name:'')+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 /* the bar under the charts: drag, arrow keys, double-click to reset */
 const setTop=h=>{const a=$('app').clientHeight||700;h=h&&Math.round(Math.max(240,Math.min(a-170,h)-124));if(h)$('app').style.setProperty('--top',h+'px');else $('app').style.removeProperty('--top');try{h?localStorage.setItem('rsp:top',h):localStorage.removeItem('rsp:top')}catch(e){}};
 const grip=$('grip'),topH=()=>$('top').offsetHeight;grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const y=e.clientY,h=topH();grip.onpointermove=m=>setTop(h+m.clientY-y);grip.onpointerup=grip.onpointercancel=()=>grip.onpointermove=null;e.preventDefault()};
 grip.ondblclick=()=>setTop(0);grip.onkeydown=e=>{const d={ArrowUp:-24,ArrowDown:24}[e.key];if(d){setTop(topH()+d);e.preventDefault()}};
 try{const h=+localStorage.getItem('rsp:top');if(h)$('app').style.setProperty('--top',h+'px')}catch(e){}
 const ro=new ResizeObserver(()=>{profile();graph();strips()});ro.observe($('prof'));ro.observe($('graph'));ro.observe($('fbox'));addEventListener('resize',size);size();
-try{const l=JSON.parse(localStorage.getItem('rsp:last'));if(l)open(l.name,l.pts)}catch(e){}
+const kept=s=>{try{return window[s].getItem('rsp:open')}catch(e){return null}},lastOld=()=>{try{return JSON.parse(localStorage.getItem('rsp:last'))}catch(e){return null}};
+if(kept('localStorage')||lastOld())$('drop').hidden=true; // no flash of the empty page
+step(async()=>{const l=lastOld();if(l)return place(l.name,l.pts,oldPlan(l.name)||undefined,true);if(!db)return;const all=latest(await dbList()),m=all.find(m=>m.id===kept('sessionStorage'))||all.find(m=>m.id===kept('localStorage'))||all[0];if(m)await openVersion(m.id)}).then(()=>{if(!R)$('drop').hidden=false});
 }
 </script>
 </body>

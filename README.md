@@ -14,6 +14,6 @@ Map, time graph, elevation profile, stops and shops share one screen, made for l
 
 Petrol stations listed as open 24/7 are often pumps only. "Settings" can ignore those without a listed shop, per country (on for Switzerland).
 
-Your plan is kept in the browser. "Save plan" writes it to a file you can open again.
+Every change is saved in the browser, in the version that is open. "+ New version" copies it, so you can compare, say, a cautious and a fast plan: the versions of a route sit next to its name, one click apart. "All plans" lists every route and version to open, duplicate, rename or delete. Opening a GPX again brings back the version you changed last. Clearing the browser's data deletes the plans, so "Save plan as file" is your backup; opening that file adds it as a version.
 
 Map: OpenFreeMap. Shops and hours: OpenStreetMap through public Overpass servers, which are often busy. Regional public holidays are not checked.
