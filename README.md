@@ -2,13 +2,13 @@
 
 A one-file page to plan shop stops along a GPX route. No build, no server: open `index.html` in a browser.
 
-1. Open a GPX, set flat speed and start time. Uphill watts, total weight, downhill maximum, the two sliders, stop intervals and shop preferences are under "Settings". Uphill speed comes from watts, gradient and weight; downhill speed rises with the gradient up to your maximum, reached at 4%. The sliders say how much faster or slower you might be; stop times, the chance a shop is open and the suggestions all use them. The chance is a rough estimate.
+1. Open a GPX, set flat speed and start time. Uphill watts, total weight, downhill maximum, stop intervals and shop preferences are under "Settings". Uphill speed comes from watts, gradient and weight; downhill speed rises with the gradient up to your maximum, reached at 4%. The two sliders above the graph say how much faster or slower you might be; stop times, the chance a shop is open and the suggestions all use them. The chance is a rough estimate.
 2. "Find shops" looks up supermarkets, kiosks, bakeries, petrol stations and drinking water within 1 km. Long routes load in small parts, one at a time per server, with growing breaks when a server is busy. Every part is kept, and loading carries on after a reload.
 3. "Suggest stops" proposes a shop about every 3 hours and water about every 1.5 hours, from what is likely open. Shops you list as preferred win when they are open at about the right time, and big chains come before independent shops, which are marked. Every fountain shows a backup in case it is off: a likely open shop within 500 m, or the next fountain or open shop within 10 km, or as a last resort a cemetery (the tap is not confirmed unless it is on the map). It only searches the stretches where a stop is due; "Load the rest" fills in the whole route. Add stops, note what to buy, print the list.
 
 The map turns dark where you ride after sunset, and shops closed on arrival are hidden. Unknown hours are faded.
 
-"Time graph" shows clock time against distance: your ride as a band, shop opening hours as bars.
+Map, time graph, elevation profile, stops and shops share one screen, made for laptops and larger. The time graph shows clock time against distance: your ride as a band, shop opening hours as bars. Point at a km in the graph, the profile, the map or a list to see it in the others; click to move the map and the shop list there.
 
 Petrol stations listed as open 24/7 are often pumps only. "Settings" can ignore those without a listed shop, per country (on for Switzerland).
 
