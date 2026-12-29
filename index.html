@@ -34,8 +34,10 @@ label.f{display:inline-flex;gap:7px;align-items:center;color:var(--mute)}label.f
 #drop{margin:9vh auto;width:min(680px,calc(100vw - 32px));border:1px dashed #9aa1aa;border-radius:8px;background:var(--plot);overflow:hidden}
 #drop div{padding:26px 30px 30px}#drop h2{margin:0 0 6px;font-size:26px;line-height:1.15;font-weight:600}#drop p{margin:0 0 16px;font-size:16px;color:var(--mute);max-width:56ch}#drop svg{display:block;width:100%}
 body.over #drop{background:#edf2fb;border-color:var(--accent)}
-#app{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);height:calc(100vh - var(--h,100px))}
-#left{display:grid;grid-template-rows:auto minmax(0,1fr) clamp(96px,17vh,170px);border-right:1px solid var(--line)}
+#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:var(--top,clamp(290px,41vh,520px)) 9px minmax(0,1fr);height:calc(100vh - var(--h,100px))}
+#top{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr) 24%;border-right:1px solid var(--line)}
+#grip{grid-column:1/-1;cursor:row-resize;touch-action:none;border-block:1px solid var(--line);background:var(--plot);display:grid;place-items:center}#grip::before{content:"";width:44px;height:3px;border-radius:2px;background:#aeb3ba}#grip:hover::before,#grip:focus-visible::before{background:var(--accent)}
 #tools{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 14px;font-size:13px;color:var(--mute)}
 #tools label,#tools .k{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}#tools b{color:var(--ink);font-weight:600}#tools select{color:var(--ink)}
 #tools i{width:12px;height:12px;border-radius:2px;flex:none}#tools i.bar{width:6px;height:15px}#tools i.dash{width:0;height:15px;border-radius:0;border-left:2px dashed var(--mute)}
@@ -44,11 +46,10 @@ body.over #drop{background:#edf2fb;border-color:var(--accent)}
 #prof{position:relative}#svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #tip{position:absolute;background:#fff;border-radius:4px;box-shadow:0 2px 10px #0004;padding:8px 11px;width:240px;font-size:13px;display:grid;gap:3px;z-index:2}#tip b{font-size:14px}
 svg text{font-family:var(--f);font-size:12px;fill:var(--mute)}svg text.v{fill:var(--ink);font-weight:600}
-#right{display:grid;grid-template-rows:clamp(170px,28vh,400px) minmax(0,1.6fr) minmax(0,1fr)}
 #mapbox{position:relative}#map{position:absolute;inset:0;background:#eef0ea}
 #sky{position:absolute;left:8px;top:8px;display:flex;gap:6px;z-index:1}#sky>*{background:#fff;box-shadow:0 1px 4px #0003;border:0}
 #dot{width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid #fff;box-shadow:0 0 0 1px #0006;pointer-events:none}
-#right section{display:grid;grid-template-rows:auto minmax(0,1fr);border-top:1px solid var(--line)}
+#app section{display:grid;grid-template-rows:auto minmax(0,1fr)}#app section+section{border-left:1px solid var(--line)}
 .head{padding:7px 14px 5px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.head h2{flex:none}#addb{margin-left:auto}
 h2{font-size:15px;font-weight:600;margin:0}
 .scroll{overflow-y:auto;padding:0 14px 12px}
@@ -80,7 +81,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .pin{background:var(--stop);border:2px solid #fff;border-radius:5px;font:600 13px var(--f);padding:1px 6px;color:#fff;box-shadow:0 1px 4px #0006}.pin.water{background:var(--water)}.pin.brk{background:var(--mute)}
 .pop{font:13px/1.35 var(--f);display:grid;gap:2px}.pop b{font-size:14px;padding-right:14px}.maplibregl-popup-content{padding:8px 11px}.pop .row{gap:12px}.maplibregl-popup{z-index:2}
 #sheet{display:none}
-@media(max-width:900px){#app{display:block;height:auto}#left{border:0;grid-template-rows:auto 62vh 120px}#right{display:block}#mapbox{height:46vh}}
+@media(max-width:900px){#app,#top{display:block;height:auto}#grip{display:none}#left{border:0;height:70vh}#mapbox{height:46vh}}
 @media print{
  @page{margin:12mm}
  body>*{display:none!important}body>#sheet{display:block!important}
@@ -103,7 +104,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 <div id="drop"><svg viewBox="0 0 680 190" aria-hidden="true"><rect y="0" width="680" height="46" fill="var(--night)"/><path d="M0 178L150 142L260 112L350 58L470 42L680 0V-20H0Z" fill="none"/><path d="M0 180L150 140L260 106L350 46L470 26L680 -14V22L470 56L350 74L260 124L150 150Z" fill="var(--slow)" opacity=".45"/><path d="M0 180L150 146L260 116L350 60L470 42L680 4V46L470 76L350 92L260 136L150 156Z" fill="var(--fast)" opacity=".5"/><g fill="var(--open)"><g opacity=".25"><rect x="146" y="60" width="8" height="130"/><rect x="346" y="20" width="8" height="150"/><rect x="516" y="0" width="8" height="120"/></g><rect x="146" y="141" width="8" height="16"/><rect x="346" y="47" width="8" height="44"/><rect x="516" y="20" width="8" height="49"/></g><path d="M0 180L150 146L260 116L350 60L470 42L680 4" fill="none" stroke="var(--ink)" stroke-width="2"/></svg>
 <div><h2>Drop your GPX file here</h2><p>See when you pass each shop and whether it is open. The file stays on this computer. Only points along the route are sent out, to look up shops.</p><label class="btn main" for="file" style="background:var(--accent);color:#fff;min-height:40px;padding:0 18px">Open GPX or plan</label></div></div>
 <main id="app" hidden>
-  <div id="left">
+  <div id="top"><div id="left">
     <div id="tools"><select id="zoom" aria-label="Distance shown"><option value="0">Whole route</option><option value="200">200 km</option><option value="80">80 km</option></select><span id="pan" hidden><button id="pl" aria-label="Earlier part of the route">‹</button><button id="pr" aria-label="Later part of the route">›</button></span>
       <label for="fast"><i style="background:var(--fast);opacity:.6"></i>Faster <b><span id="fastV"></span>%</b><input id="fast" type="range" min="0" max="40" value="10"></label>
       <label for="slow"><i style="background:var(--slow);opacity:.6"></i>Slower <b><span id="slowV"></span>%</b><input id="slow" type="range" min="0" max="40" value="10"></label>
@@ -111,8 +112,8 @@ ol,ul{list-style:none;margin:0;padding:0}
     <div id="graph"><svg id="gsvg" role="img" aria-label="Clock time against distance. Your ride is a band, shop opening hours are vertical bars. The same data is in the shop list."></svg><div id="tip" hidden></div></div>
     <div id="prof"><svg id="svg" role="img" aria-label="Elevation profile on the same distance scale"></svg></div>
   </div>
-  <div id="right">
-    <div id="mapbox"><div id="map"></div><div id="sky"><button id="fit">Show all</button><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select></div></div>
+  <div id="mapbox"><div id="map"></div><div id="sky"><button id="fit">Show all</button><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select></div></div></div>
+  <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Height of the charts and map" tabindex="0" title="Drag to change the height, double-click to reset"></div>
     <section><div class="head"><h2>Your stops</h2><button id="addb">Add break at km…</button><button id="sug" class="main">Suggest stops</button>
       <form id="bform" class="row" hidden><label>km <input id="bkm" type="number" min="0" step="0.1" required style="width:90px"></label><label>Name <input id="bname" value="Break" style="width:120px"></label><label>Minutes <input id="bmin" type="number" min="0" value="60" style="width:70px"></label><button class="main">Add</button></form>
       </div>
@@ -121,7 +122,6 @@ ol,ul{list-style:none;margin:0;padding:0}
       <div id="filters" class="filters" hidden><div id="kinds"></div>
         <label>From km <input id="from" type="number" min="0" value="0"></label><label>Within <input id="off" type="number" min="50" max="1000" step="50" value="300"> m</label><label><input id="openonly" type="checkbox" checked> Hide closed on arrival</label></div></div>
       <div class="scroll"><ul id="shops"></ul><p id="ign" class="sm"></p></div></section>
-  </div>
 </main>
 <aside id="set" aria-label="Settings" hidden>
   <div class="row"><h2>Settings</h2><button id="setx">Close</button></div>
@@ -476,7 +476,7 @@ function graph(){
   // night, taken at the middle of what is shown
   const mid=at((k0+k1)/2),down=t=>window.SunCalc?SunCalc.getPosition(new Date(t),mid[1],mid[0]).altitude<-.0145:(h=>h>=21||h<6)(new Date(t).getHours());let n=null;
   for(let i=0;i<=200;i++){const t=t0+(t1-t0)*i/200,d=down(t);if(d&&n==null)n=t;if(n!=null&&(!d||i===200)){mk('rect',{x:L,y:Y(t),width:W-L-Rr,height:Y(n)-Y(t),fill:'var(--night)'});if(Y(n)-Y(t)>34)mk('text',{transform:`translate(${W-Rr+12} ${(Y(n)+Y(t))/2}) rotate(90)`,'text-anchor':'middle'},'Dark');n=null}}
-  const hs=[1,2,3,4,6,12].find(h=>(t1-t0)/36e5/h<=(B-T)/34)||24,d=new Date(t0);d.setMinutes(0,0,0);let lastDay='';
+  const hs=[1,2,3,4,6,12].find(h=>(t1-t0)/36e5/h<=(B-T)/26)||24,d=new Date(t0);d.setMinutes(0,0,0);let lastDay='';
   for(;+d<=t1;d.setHours(d.getHours()+1)){if(+d<t0||d.getHours()%hs)continue;const y=Y(+d);mk('line',{x1:L,x2:W-Rr,y1:y,y2:y,stroke:'var(--grid)'});const dn=day(d).slice(0,3);mk('text',{x:L-7,y:y+4,'text-anchor':'end',class:dn!==lastDay?'v':''},(dn!==lastDay?dn+' ':'')+clock(d));lastDay=dn}
   const ticks=[],step=[5,10,25,50,100,200,500].find(q=>(k1-k0)/q<=(W-L)/72)||1000;for(let k=Math.ceil(k0/step)*step;k<=k1;k+=step){mk('line',{x1:X(k),x2:X(k),y1:B,y2:B+5,stroke:'#aeb3ba'});ticks.push([X(k),mk('text',{x:X(k),y:B+17,'text-anchor':'middle',class:'v'},'km '+k)],[X(k),mk('text',{x:X(k),y:B+32,'text-anchor':'middle'},dur(ride(k)))])}
   if(shops.length)for(const k of hole(k0,k1)){const a=Math.max(k0,k[0][3]),b=Math.min(k1,k.at(-1)[3]);mk('rect',{x:X(a),y:B-5,width:X(b)-X(a),height:5,fill:'var(--todo)'})}
@@ -498,7 +498,7 @@ function graph(){
   cur.g=k=>{const on=k!=null&&k>=k0&&k<=k1,c=on?Math.max(78,Math.min(W-78,X(k))):0;for(const[q,e]of ticks)e.setAttribute('visibility',on&&Math.abs(q-c)<100?'hidden':'visible');g.setAttribute('visibility',on?'visible':'hidden');if(!on)return;const x=X(k);ln.setAttribute('x1',x);ln.setAttribute('x2',x);bg.setAttribute('x',c-75);tA.setAttribute('x',c);tB.setAttribute('x',c);tA.textContent=`km ${k.toFixed(1)}, ${day(eta(k))}`;tB.textContent=`${range(k)?range(k)+', ':''}${dur(ride(k))}`};cur.g(hk??focus);
   const near=e=>{const b=v.getBoundingClientRect(),x=e.clientX-b.left;let m=null;for(const o of show){const g=Math.abs(X(o.s.km)-x);if(g<16&&(!m||g<m.g))m={...o,g}}return m};
   const tip=(o,act)=>{const t=$('tip'),{s,q}=o,x=X(s.km);t.replaceChildren(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${span(s.km,o.own?s.id:undefined)}`));if(q)t.append(el('span',q.c,q.t+(note(s)&&'.'+note(s))));
-    if(act&&!o.own){const b=el('button','main','Add stop');b.onclick=()=>add(s);t.append(b)}else if(!o.own)t.append(el('span','sm','Click to add'));t.style.left=Math.max(6,Math.min(W-246,x+(x>W/2?-254:14)))+'px';t.style.top=(x>W/2?H-190:T+8)+'px';t.hidden=false};
+    if(act&&!o.own){const b=el('button','main','Add stop');b.onclick=()=>add(s);t.append(b)}else if(!o.own)t.append(el('span','sm','Click to add'));t.style.left=Math.max(6,Math.min(W-246,x+(x>W/2?-254:14)))+'px';t.style.top=(x>W/2?Math.max(T+8,H-190):T+8)+'px';t.hidden=false};
   v.onmousemove=e=>{const o=near(e);hover(o?o.s.km:kmAtX(v,e));if(pinned)return;if(o)tip(o,false);else $('tip').hidden=true};v.onmouseleave=()=>{hover(null);if(!pinned)$('tip').hidden=true};
   v.onclick=e=>{const o=near(e);if(o){pinned=o;tip(o,true)}else go(kmAtX(v,e))};
 }
@@ -520,6 +520,11 @@ const slide=v=>{win=v;profile();graph();hover(null)},pan=n=>{const[a,b]=bounds()
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+/* the bar under the charts: drag, arrow keys, double-click to reset */
+const setTop=h=>{const a=$('app').clientHeight||700;h=h&&Math.round(Math.max(240,Math.min(a-170,h)));if(h)$('app').style.setProperty('--top',h+'px');else $('app').style.removeProperty('--top');try{h?localStorage.setItem('rsp:top',h):localStorage.removeItem('rsp:top')}catch(e){}};
+const grip=$('grip'),topH=()=>$('top').offsetHeight;grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const y=e.clientY,h=topH();grip.onpointermove=m=>setTop(h+m.clientY-y);grip.onpointerup=grip.onpointercancel=()=>grip.onpointermove=null;e.preventDefault()};
+grip.ondblclick=()=>setTop(0);grip.onkeydown=e=>{const d={ArrowUp:-24,ArrowDown:24}[e.key];if(d){setTop(topH()+d);e.preventDefault()}};
+try{const h=+localStorage.getItem('rsp:top');if(h)$('app').style.setProperty('--top',`min(${h}px,calc(100% - 170px))`)}catch(e){}
 const ro=new ResizeObserver(()=>{profile();graph()});ro.observe($('prof'));ro.observe($('graph'));addEventListener('resize',size);size();
 try{const l=JSON.parse(localStorage.getItem('rsp:last'));if(l)open(l.name,l.pts)}catch(e){}
 }

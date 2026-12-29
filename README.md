@@ -8,7 +8,7 @@ A one-file page to plan shop stops along a GPX route. No build, no server: open 
 
 The map turns dark where you ride after sunset, and shops closed on arrival are hidden. Unknown hours are faded.
 
-Map, time graph, elevation profile, stops and shops share one screen, made for laptops and larger. The time graph shows clock time against distance: your ride as a band, shop opening hours as bars. Point at a km in the graph, the profile, the map or a list to see it in the others; click to move the map and the shop list there.
+Map, time graph, elevation profile, stops and shops share one screen, made for laptops and larger. The time graph shows clock time against distance: your ride as a band, shop opening hours as bars. Point at a km in the graph, the profile, the map or a list to see it in the others; click to move the map and the shop list there. Drag the bar under the charts to change their height.
 
 Petrol stations listed as open 24/7 are often pumps only. "Settings" can ignore those without a listed shop, per country (on for Switzerland).
 
