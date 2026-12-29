@@ -54,7 +54,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .sm{font-size:14px;color:var(--mute)}
 .bad{color:var(--red);font-weight:700}.good{color:var(--ok);font-weight:600}.warn{color:#8a4b00;font-weight:600}
 .stop .row label{font-size:14px}.stop .row input{width:84px;margin-left:5px}
-.sug{margin:0 0 10px}.sug label{font-size:15px}.sug input{width:74px}#sstat:empty{display:none}#sstat{margin-bottom:10px}
+.sug{margin:0 0 10px}.sug label{font-size:15px}.sug input{width:74px}label.pref{flex:1 1 100%;display:grid;gap:3px}.sug label.pref input{width:100%}#sstat:empty{display:none}#sstat{margin-bottom:10px}
 .x{border:0;background:none;text-decoration:underline;padding:6px;font-weight:400;font-size:14px}
 .shop{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .shop b{display:block;overflow-wrap:anywhere}
@@ -101,7 +101,7 @@ ol,ul{list-style:none;margin:0;padding:0}
   <div id="right">
     <section><div class="row" style="justify-content:space-between"><h2>Your stops</h2><button id="addb">Add break at km…</button></div>
       <form id="bform" class="row" hidden><label>km <input id="bkm" type="number" min="0" step="0.1" required style="width:100px"></label><label>Name <input id="bname" value="Break" style="width:130px"></label><label>Minutes <input id="bmin" type="number" min="0" value="60" style="width:90px"></label><button class="main">Add</button></form>
-      <div class="row sug"><button id="sug" class="main">Suggest stops</button><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label></div>
+      <div class="row sug"><button id="sug" class="main">Suggest stops</button><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label><label class="pref">Preferred shops, best first <input id="pref" value="migrolino, Coop Pronto, Migros, Coop, Volg"></label></div>
       <ul id="sstat" class="sm"></ul>
       <ol id="stops"></ol></section>
     <section><div class="row" style="justify-content:space-between"><h2>Shops along the route</h2><button id="find" class="main">Find shops</button></div>
@@ -273,7 +273,7 @@ async function find(){ // main server first; the backups join after 8 s if parts
     last=Date.now();busy.delete(k);await new Promise(r=>setTimeout(r,1000));if(me!==job)return;const q=queue.indexOf(k);if(q>=0)queue.splice(q,1);
     for(const e of els){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,id=e.type[0]+e.id;if(lat==null||got.has(id)||t.access==='private')continue;
       const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]||l.off>1000)continue;
-      got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
+      got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
     missing=open();if(!missing.length)missing=null;shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save();if(!missing)for(const c of live)c.abort()}}));
   clearInterval(tick);if(me!==job)return;missing=open().sort((a,b)=>a[0][3]-b[0][3]);if(!missing.length)missing=null;save();
   $('find').disabled=false;$('find').textContent=missing?'Retry missing parts':'Find shops';
@@ -285,11 +285,15 @@ function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops
    Your own and edited stops stay; only untouched suggestions are replaced. */
 const skip=new Set(); // places you removed
 const isRefill=s=>!!(s.sid||s.buy.trim()),isFood=s=>isRefill(s)&&s.kind!=='water';
+const plain=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+function bonus(s){ // up to 1 h of detour in timing for the favourite, 9 min less per place in the list. Longest match wins, so "Coop Pronto" is not "Coop"
+  if(s.kind==='fuel'&&s.sh!==1)return 0;const list=$('pref').value.split(/[,;\n]/).map(plain).filter(Boolean),find=t=>{const n=' '+plain(t||'')+' ';let m=-1;list.forEach((p,i)=>{if(n.includes(' '+p+' ')&&(m<0||p.length>list[m].length))m=i});return m};
+  let i=find(s.name);const j=find(s.br);if(i<0||j>=0&&list[j].length>list[i].length)i=j;return i<0?0:Math.max(.2,1-i*.15)}
 function cost(s,h,want){ // in hours: how far off the wanted time, plus penalties
   let c=h>want?(h-want)*1.5:want-h;c+=s.off/1200;if(s.kind==='water')return c;
   const q=check(s);if(q.closed)return null;
-  if(q.ch==null){const n=eta(s.km).getHours();c+=n>=21||n<7||eta(s.km).getDay()===0?2:.6}else c+=(1-q.ch)*3;
-  if(s.kind==='fuel'){if(s.sh===0)return null;c+=s.sh?.1:.5}else if(s.kind!=='supermarket')c+=.15;
+  if(q.ch==null){const n=eta(s.km).getHours();const bad=n>=21||n<7||eta(s.km).getDay()===0;c+=bad?2:.6;if(!bad)c-=bonus(s)/2}else c+=(1-q.ch)*3-(q.ch>=.8?bonus(s):0);
+  if(s.kind==='fuel'){if(s.sh===0)return null;c+=s.sh?.1:.5}else if(s.kind!=='supermarket'&&!bonus(s))c+=.15;
   return c}
 function fill(every,counts,pool,gap,avoid,notes){
   const end=ride(R.km);let last=0,from=null; // from: where a stretch without any find began
@@ -398,7 +402,7 @@ addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('
 for(const i of['speed','start','cc','watt','kg','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=()=>{list();graph()};
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
-$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;for(const i of['shopH','waterH','pref']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
