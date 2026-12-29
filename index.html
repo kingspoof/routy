@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <link rel="stylesheet" href="https://unpkg.com/@fontsource-variable/roboto@6.0.1/index.css">
 <style>
-:root{color-scheme:light;--ink:#1f2328;--mute:#656b73;--line:#e1e3e6;--plot:#f7f8f9;--grid:#e6e8eb;--accent:#2c62b8;--stop:#5a3ec8;--water:#007f8c;--open:#2f6fd0;--fast:#2fae7b;--slow:#f0803c;--night:#dde2ee;--sunday:#c9a227;--hill:#a4aab2;--red:#c62840;--ok:#23803f;--warn:#a35200;--todo:#e0631b;
+:root{color-scheme:light;--ink:#1f2328;--mute:#656b73;--line:#e1e3e6;--plot:#f7f8f9;--grid:#e6e8eb;--accent:#2c62b8;--stop:#5a3ec8;--water:#007f8c;--carb:#8a5a24;--open:#2f6fd0;--fast:#2fae7b;--slow:#f0803c;--night:#dde2ee;--sunday:#c9a227;--hill:#a4aab2;--red:#c62840;--ok:#23803f;--warn:#a35200;--todo:#e0631b;
  --f:"Roboto Variable",Roboto,"Helvetica Neue",Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -34,9 +34,9 @@ label.f{display:inline-flex;gap:7px;align-items:center;color:var(--mute)}label.f
 #drop{margin:9vh auto;width:min(680px,calc(100vw - 32px));border:1px dashed #9aa1aa;border-radius:8px;background:var(--plot);overflow:hidden}
 #drop div{padding:26px 30px 30px}#drop h2{margin:0 0 6px;font-size:26px;line-height:1.15;font-weight:600}#drop p{margin:0 0 16px;font-size:16px;color:var(--mute);max-width:56ch}#drop svg{display:block;width:100%}
 body.over #drop{background:#edf2fb;border-color:var(--accent)}
-#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:var(--top,clamp(290px,41vh,520px)) 9px minmax(0,1fr);height:calc(100vh - var(--h,100px))}
+#app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:min(calc(var(--top,clamp(290px,41vh,520px)) + var(--fuel)),calc(100% - 170px)) 9px minmax(0,1fr);--fuel:124px;height:calc(100vh - var(--h,100px))}
 #top{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
-#left{display:grid;grid-template-rows:auto minmax(0,1fr) 24%;border-right:1px solid var(--line)}
+#left{display:grid;grid-template-rows:auto minmax(0,1fr) calc((100% - var(--fuel))*.24) var(--fuel);border-right:1px solid var(--line)}
 #grip{grid-column:1/-1;cursor:row-resize;touch-action:none;border-block:1px solid var(--line);background:var(--plot);display:grid;place-items:center}#grip::before{content:"";width:44px;height:3px;border-radius:2px;background:#aeb3ba}#grip:hover::before,#grip:focus-visible::before{background:var(--accent)}
 #tools{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:6px 14px;font-size:13px;color:var(--mute)}
 #tools label,#tools .k{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}#tools b{color:var(--ink);font-weight:600}#tools select{color:var(--ink)}
@@ -44,6 +44,8 @@ body.over #drop{background:#edf2fb;border-color:var(--accent)}
 #pan{display:inline-flex}#pan button{width:30px;padding:0;font-size:18px}
 #graph{position:relative}#gsvg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
 #prof{position:relative}#svg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#fuel{display:grid;grid-template-rows:minmax(0,1fr) auto}#fbox{position:relative}#fsvg{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#fin{display:flex;gap:4px 18px;align-items:center;padding:2px 14px 4px;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden}#fin label,#fin .k{display:inline-flex;gap:5px;align-items:center}#fin input{width:54px;min-height:24px;padding:0 5px;color:var(--ink)}#fin b{color:var(--ink);font-weight:600}#fin i{width:12px;height:12px;border-radius:2px;flex:none}#fin i.dash{width:16px;height:0;border-radius:0;border-top:2px dashed var(--slow)}
 #tip{position:absolute;background:#fff;border-radius:4px;box-shadow:0 2px 10px #0004;padding:8px 11px;width:240px;font-size:13px;display:grid;gap:3px;z-index:2}#tip b{font-size:14px}
 svg text{font-family:var(--f);font-size:12px;fill:var(--mute)}svg text.v{fill:var(--ink);font-weight:600}
 #mapbox{position:relative}#map{position:absolute;inset:0;background:#eef0ea}
@@ -56,9 +58,9 @@ h2{font-size:15px;font-weight:600;margin:0}
 ol,ul{list-style:none;margin:0;padding:0}
 #sstat{padding:2px 0 4px}#sstat:empty,#fstat:empty,#ign:empty{display:none}#fstat{margin:0;flex:1 1 0;line-height:1.25}#ign{margin:6px 0 0}
 #bform{flex-basis:100%;padding:4px 0}
-.stop,.th{display:grid;grid-template-columns:22px 50px 62px 80px 42px minmax(0,1fr) 26px;gap:0 7px}
+.stop,.th{display:grid;grid-template-columns:22px 50px 62px 80px 36px 54px 52px minmax(0,1fr) 26px;gap:0 7px}
 .stop{padding:5px 0;border-top:1px solid var(--line);align-items:start}
-.th{position:sticky;top:0;background:#fff;z-index:1;font-size:12px;color:var(--mute);padding:3px 0;border-bottom:1px solid #c6cad0}.th span:nth-child(6){display:flex;justify-content:space-between}.th span:nth-child(6) i{font-style:normal;width:41.5%}
+.th{position:sticky;top:0;background:#fff;z-index:1;font-size:12px;color:var(--mute);padding:3px 0;border-bottom:1px solid #c6cad0}.th span:nth-child(8){display:flex;justify-content:space-between}.th span:nth-child(8) i{font-style:normal;width:41.5%}
 .th+.stop{border-top:0}
 .on{background:#edf2fb;box-shadow:-14px 0 #edf2fb,14px 0 #edf2fb}
 .no{min-width:22px;height:22px;min-height:0;padding:0 3px;border-radius:4px;background:var(--stop);color:#fff;font-weight:600;font-size:13px}.no:hover{background:var(--ink)}.no.water{background:var(--water)}.no.brk{background:var(--mute)}
@@ -66,6 +68,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .stop input::-webkit-inner-spin-button{display:none}
 .stop input,.stop textarea{border-bottom-color:#c6cad0;border-radius:0}.stop input:hover,.stop textarea:hover,.stop input:focus,.stop textarea:focus{border-color:var(--accent);border-radius:3px;background:#fff}
 .stop .c{line-height:22px;white-space:nowrap}.stop .c small{display:block;font-size:12px;line-height:15px;color:var(--mute);font-weight:400}.stop .eta b{font-weight:600}
+.fc small{display:block;font-size:12px;line-height:15px;color:var(--mute);white-space:nowrap}.stop .fc input::placeholder{color:#757b84;font-weight:400}.stop small.bad{color:var(--red);font-weight:500}
 .stop .top{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.stop .nm{font-weight:600;line-height:22px;overflow-wrap:anywhere}.stop .nm em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:5px}
 .stop textarea{display:block;resize:none;height:auto;line-height:20px;field-sizing:content;overflow:hidden;margin:0;width:100%}.stop textarea::placeholder{color:#757b84;font-weight:400}
 .stop .info{font-size:13px;line-height:17px;color:var(--mute);margin-top:1px}
@@ -81,7 +84,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .pin{background:var(--stop);border:2px solid #fff;border-radius:5px;font:600 13px var(--f);padding:1px 6px;color:#fff;box-shadow:0 1px 4px #0006}.pin.water{background:var(--water)}.pin.brk{background:var(--mute)}
 .pop{font:13px/1.35 var(--f);display:grid;gap:2px}.pop b{font-size:14px;padding-right:14px}.maplibregl-popup-content{padding:8px 11px}.pop .row{gap:12px}.maplibregl-popup{z-index:2}
 #sheet{display:none}
-@media(max-width:900px){#app,#top{display:block;height:auto}#grip{display:none}#left{border:0;height:70vh}#mapbox{height:46vh}}
+@media(max-width:900px){#app,#top{display:block;height:auto}#grip{display:none}#left{border:0;height:85vh}#fin{flex-wrap:wrap}#mapbox{height:46vh}}
 @media print{
  @page{margin:12mm}
  body>*{display:none!important}body>#sheet{display:block!important}
@@ -111,6 +114,10 @@ ol,ul{list-style:none;margin:0;padding:0}
       <span class="k"><i class="bar" style="background:var(--open);opacity:.28"></i>Open</span><span class="k"><i class="bar" style="background:var(--open)"></i>Open as you pass</span><span class="k"><i class="dash"></i>Hours unknown</span><span class="k"><i style="background:var(--night)"></i>Dark</span><span class="k" id="sun" hidden><i style="background:repeating-linear-gradient(135deg,var(--sunday) 0 2px,#fff 2px 5px)"></i>Sunday</span><span class="k" id="hint2" hidden><i style="background:var(--todo);height:5px"></i>Not searched yet</span></div>
     <div id="graph"><svg id="gsvg" role="img" aria-label="Clock time against distance. Your ride is a band, shop opening hours are vertical bars. The same data is in the shop list."></svg><div id="tip" hidden></div></div>
     <div id="prof"><svg id="svg" role="img" aria-label="Elevation profile on the same distance scale"></svg></div>
+    <div id="fuel"><div id="fbox"><svg id="fsvg" role="img" aria-label="Carbs and water you carry, on the same distance scale. The amounts are also in the stop list."></svg></div>
+      <div id="fin"><label for="carb0"><i style="background:var(--carb)"></i><b>Carbs</b> at start<input id="carb0" type="number" min="0" step="10" value="400">g</label><label for="carbG">Eat<input id="carbG" type="number" min="0" step="5" value="70">g/h</label>
+        <label for="bottle"><i style="background:var(--water)"></i><b>Water</b> bottles<input id="bottle" type="number" min="0" step="0.1" value="2" title="How much your bottles hold. You start with them full.">L</label><label for="drink">Drink<input id="drink" type="number" min="0" step="0.05" value="0.6">L/h</label>
+        <span class="k"><i style="background:var(--red);opacity:.6"></i>Empty</span><span class="k"><i class="dash"></i>If slower</span></div></div>
   </div>
   <div id="mapbox"><div id="map"></div><div id="sky"><button id="fit">Show all</button><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select></div></div></div>
   <div id="grip" role="separator" aria-orientation="horizontal" aria-label="Height of the charts and map" tabindex="0" title="Drag to change the height, double-click to reset"></div>
@@ -252,10 +259,10 @@ const spare=w=>{const b=backup(w);return b?`Backup if it is off: ${b.t}.`:hole(w
 /* saving */
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
-const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,pend,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,slow:$('slow').value,down:$('down').value});
+const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,pend,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,slow:$('slow').value,down:$('down').value,...Object.fromEntries(FUEL_IN.map(i=>[i,$(i).value]))});
 let full=false;
 function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
-function restore(p){for(const i of['speed','watt','kg','down',...(p.slow?['fast','slow']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
+function restore(p){for(const i of['speed','watt','kg','down',...FUEL_IN,...(p.slow?['fast','slow']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
 function open(name,pts,p){halt();loading=again=false;pend=null;R=build(name,pts);stops=[];shops=[];focus=hk=null;win=0;$('zoom').value=0;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
@@ -300,7 +307,7 @@ function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('
 const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o&&!ignored(s))};
 const fc=()=>({type:'FeatureCollection',features:visible().flatMap(s=>{let o=1;if(s.kind!=='water'){const q=check(s);if(q.closed&&$('openonly').checked)return[];if(s.sh===0||q.ch==null)o=.35} // unknown hours and pumps without a shop are faded
   return[{type:'Feature',properties:{id:s.id,c:KINDS[s.kind][dark?2:1],o},geometry:{type:'Point',coordinates:[s.lon,s.lat]}}]})});
-function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));if(z)map?.jumpTo({center:at(km),zoom:z});const[a,b]=bounds();if(km<a||km>b)win=km-(b-a)/10;profile();graph();list()}
+function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));if(z)map?.jumpTo({center:at(km),zoom:z});const[a,b]=bounds();if(km<a||km>b)win=km-(b-a)/10;profile();graph();strips();list()}
 /* the part of the route both charts show, and one cursor shared by charts, map and lists */
 let win=0,hk=null,mark=null;const cur={},rows=new Map();
 const bounds=()=>{const z=+$('zoom').value;if(!z||z>=R.km)return[0,R.km];const a=Math.max(0,Math.min(win,R.km-z));return[a,a+z]};
@@ -350,14 +357,14 @@ async function find(only){ // only: load just these parts, for the suggestions
         const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]&&!SPARE[kind]||l.off>1000)continue;
         got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||SPARE[kind]||KINDS[kind][0],...(kind==='tap'?{nd:t.drinking_water==='no'}:{}),br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
       sync();shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save()}}));
-  clearInterval(tick);if(me!==job)return;pend=null;idle();profile();graph();save();if(again){again=false;suggest(true)}}
+  clearInterval(tick);if(me!==job)return;pend=null;idle();profile();graph();strips();save();if(again){again=false;suggest(true)}}
 const stopOf=s=>({id:uid++,sid:s.id,kind:s.kind,sh:s.sh,br:s.br,wd:s.wd,name:s.name,oh:s.oh,addr:s.addr,lat:s.lat,lon:s.lon,km:s.km,off:s.off,side:s.side,min:s.kind==='water'?5:15,buy:''});
 function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops.');skip.delete(s.id);stops.push(stopOf(s));render();save()}
 
 /* suggestions: walk along the route, and at each step take the place closest to the wanted riding time since the last refill.
    Your own and edited stops stay; only untouched suggestions are replaced. */
 const skip=new Set(); // places you removed
-const isRefill=s=>!!(s.sid||s.buy.trim()),isFood=s=>isRefill(s)&&s.kind!=='water';
+const isRefill=s=>!!(s.sid||s.buy.trim()||s.carb||s.water),isFood=s=>isRefill(s)&&s.kind!=='water';
 const plain=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
 /* Favourites per country, best first. "petrol stations" stands for the shop of any big petrol brand. Add a country here. */
 const PREF={ch:'migrolino, Coop Pronto, Migros, Coop, Volg',de:'REWE To Go, petrol stations, REWE, Edeka, Lidl, Aldi'};
@@ -411,6 +418,24 @@ function suggest(more){ // plans with what is loaded, then loads only the parts 
   $('sstat').replaceChildren(...[`${n.filter(isFood).length} shops and ${n.filter(s=>s.kind==='water').length} fountains suggested. Remove or edit any of them.`,...(need.size?[]:notes),...(k=>k?[`${k} of the fountains ${k>1?'have':'has'} no backup within 10 km.`]:[])(n.filter(s=>s.kind==='water'&&!backup(s)&&!hole(s.km,s.km+10).length).length),...(need.size?['Still loading shops where the next stops are due. The suggestions update by themselves.']:missing?['Only the stretches where a stop is due were searched. “Load the rest” shows every shop.']:[])].map(t=>el('li','',t)));
 if(load)find([...need]);else if(!need.size)say('Stops suggested.',()=>{stops=undoTo||[];$('sstat').replaceChildren();render();save()})}
 
+/* what you carry: carbs (g) and water (L) go down with time, stops included, and up at each stop.
+   sup[x][0] is as planned, sup[x][1] is at the slower end. Each leg: level when leaving a, run-out km z, amount short on reaching b */
+const FUEL_IN=['carb0','carbG','bottle','drink'],val=i=>Math.max(0,+$(i).value||0),amt={c:v=>Math.round(v)+' g',w:v=>(Math.round(v*10)/10).toFixed(1)+' L'},FNAME={c:'Carbs',w:'Water'};
+const fills=s=>s.water==null&&!!s.sid; // shops and fountains fill the bottles unless an amount is typed
+let sup={c:[],w:[]};
+function carry(x,f){const rate=val(x==='c'?'carbG':'drink')*f,still=val(x==='c'?'carbG':'drink'),cap=x==='c'?Infinity:val('bottle'),legs=[],arr=new Map();let a=0,l=x==='c'?val('carb0'):cap,debt=0;
+  for(const s of[...stops,null]){const b=s?s.km:R.km,left=l-rate*(ride(b)-ride(a)),empty=left<-1e-6||debt>0;
+    legs.push({a,b,l,rate,id:s?s.id:0,z:empty?(l>0?kmAt(ride(a)+l/rate):a):null,short:empty?debt-left:0});const at=Math.max(0,left);arr.set(s?s.id:0,at);if(!s)break;
+    const n=x==='w'&&fills(s)?cap:at+((x==='c'?s.carb:s.water)||0)-still*s.min/60;a=b;l=Math.min(cap,Math.max(0,n));debt=Math.max(0,-n)}
+  return{legs,arr}}
+const zones=o=>{const z=[];for(const g of o.legs)if(g.z!=null&&g.b>g.z){if(z.length&&g.z<=z.at(-1)[1]+1e-6)z.at(-1)[1]=g.b;else z.push([g.z,g.b])}return z};
+const level=(o,k)=>{const g=o.legs.find(g=>k<=g.b)||o.legs.at(-1);return Math.max(0,g.l-g.rate*(ride(k)-ride(g.a)))};
+function lack(id){ // warnings for the leg that ends at this stop
+  const out=[];for(const x of['c','w'])for(const j of[0,1]){const g=sup[x][j].legs.find(g=>g.id===id);if(!g||g.z==null||g.short<(x==='c'?1:.05))continue;
+    const n=x==='c'?'carbs':'water',how=g.z-g.a<.05?`no ${n} on this leg`:`${n} run${x==='c'?'':'s'} out at km ${g.z.toFixed(0)}, ${Math.max(1,Math.round(g.b-g.z))} km before ${id?'this stop':'the finish'}`,t=(j?'If slower, ':'')+how;
+    out.push({c:j?'warn':'bad',t:`${t[0].toUpperCase()+t.slice(1)} (${amt[x](g.short)} short). `});break}
+  return out}
+
 /* drawing */
 function list(){const ig=shops.filter(ignored).length;$('ign').textContent=ig?`${ig} petrol stations open 24/7 without a listed shop are ignored (see Settings).`:'';
   $('filters').hidden=!shops.length;const ul=$('shops');ul.replaceChildren();for(const s of rows.keys())if(s.kind&&!stops.includes(s))rows.delete(s);if(!shops.length)return;
@@ -424,27 +449,31 @@ function list(){const ig=shops.filter(ignored).length;$('ign').textContent=ig?`$
 const T=[],type=s=>s.kind==='water'?'water':s.sid?'':'brk';
 function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol.replaceChildren();T.length=0;let prev=0,refill=0; // a plain break does not count as a refill
   if(!stops.length)ol.append(el('li','sm','No stops yet. Use “Suggest stops”, or find shops below and add the ones you want.'));
-  rows.clear();if(stops.length){const th=el('li','th');th.setAttribute('aria-hidden','true');const last=el('span');last.append(el('i','','Stop'),el('i','','What to buy'));th.append(el('span'),el('span','','km'),el('span','','Leg'),el('span','','Arrive'),el('span','','Min'),last);ol.append(th)}
+  rows.clear();if(stops.length){const th=el('li','th');th.setAttribute('aria-hidden','true');const last=el('span');last.append(el('i','','Stop'),el('i','','What to buy'));const hc=el('span','','Carbs +g'),hw=el('span','','Water +L');hc.style.whiteSpace=hw.style.whiteSpace='nowrap';th.append(el('span'),el('span','','km'),el('span','','Leg'),el('span','','Arrive'),el('span','','Min'),hc,hw,last);ol.append(th)}
   const cell=(c,a)=>{const d=el('div','c '+c),b=el('span'),s=el('small');d.append(b,s);a.append(d);return(x,y,k='')=>{b.textContent=x;s.textContent=y;d.className='c '+c+' '+k}};
   const leg=(a,b,from,set,why)=>T.push(()=>{const h=ride(b)-ride(from),k=h>3?'bad':h>2?'warn':'';set(`${Math.round(b-a)} km`,dur(ride(b)-ride(a)),k);why.className=k;why.textContent=k?`${dur(h)} since your last refill, ${h>3?'too long':'near your limit'}. `:''});
+  const left=(x,id,box)=>{const m=el('small');box.append(m);T.push(()=>{const v=sup[x][0].arr.get(id);m.textContent=v<(x==='c'?.5:.05)?'empty':amt[x](v)+' left';m.className=m.textContent==='empty'?'bad':''})},lacks=(id,e)=>T.push(()=>e.replaceChildren(...lack(id).map(q=>el('span',q.c,q.t))));
   stops.forEach((s,i)=>{const li=el('li','stop'),body=el('div','body'),top=el('div','top'),h=el('span'),why=el('span'),nm=el('span','nm',s.name),bd=el('button','no '+type(s),i+1);bd.title='Show on the map';bd.setAttribute('aria-label',`Show ${s.name} on the map`);bd.onclick=()=>go(s.km,14);if(s.sug)nm.append(el('em','','suggested'));
     const mine=()=>{if(s.sug){delete s.sug;nm.textContent=s.name}},num=(txt,v,fn,ev,st)=>{const i=el('input');i.type='number';i.min=0;i.step=st;i.value=v;i.setAttribute('aria-label',`${txt}, ${s.name}`);i[ev]=()=>{if(i.value!=='')fn(Math.max(0,+i.value))};return i};
+    const gain=(x,key,txt,st)=>{const b=el('div','fc'),i=el('input');i.type='number';i.min=0;i.step=st;i.value=s[key]??'';i.placeholder=key==='water'&&s.sid?'full':'0';i.title=txt;i.setAttribute('aria-label',`${txt}, ${s.name}`);
+      i.oninput=()=>{if(i.value==='')delete s[key];else s[key]=Math.max(0,+i.value);mine();times();save()};if(!s.sid)i.onchange=()=>render();b.append(i);left(x,s.id,b);return b};
     const ta=el('textarea'),fit=()=>ta.rows=ta.value.split('\n').reduce((n,l)=>n+Math.max(1,Math.ceil(l.length/24)),0);ta.placeholder=s.kind==='water'?'Note':'Add';ta.setAttribute('aria-label','What to buy at '+s.name);ta.value=s.buy;fit();ta.oninput=()=>{s.buy=ta.value;fit();mine();save()};ta.onchange=()=>{if(!s.sid)render()};
-    const info=el('div','info'),pl=[where(s),s.addr].filter(Boolean).join(', ');info.append(why,pl?pl[0].toUpperCase()+pl.slice(1)+'. ':'',h);
+    const info=el('div','info'),pl=[where(s),s.addr].filter(Boolean).join(', ');const lk=el('span');lacks(s.id,lk);info.append(why,lk,pl?pl[0].toUpperCase()+pl.slice(1)+'. ':'',h);
     if(s.sid&&s.kind==='water'){const bk=el('span');T.push(()=>{bk.textContent=' '+spare(s);bk.className=/^ No/.test(bk.textContent)?'warn':''});info.append(bk)}if(s.sid)info.append(' ',gmap(s));
     const x=el('button','x','×');x.title='Remove';x.setAttribute('aria-label','Remove '+s.name);x.onclick=()=>{stops=stops.filter(q=>q!==s);if(s.sid)skip.add(s.sid);render();save();say('Stop removed.',()=>{skip.delete(s.sid);stops.push(s);render();save()})};
     li.append(bd,num('km',+s.km.toFixed(1),v=>{s.km=Math.min(v,R.km);mine();render();save()},'onchange',.1));leg(prev,s.km,refill,cell('leg',li),why);prev=s.km;if(isRefill(s))refill=s.km;
     const e=cell('eta',li);T.push(()=>{e(day(eta(s.km,s.id)),range(s.km,s.id));if(s.sid){const q=check(s,s.id);h.textContent=q.t+'.'+note(s);h.className=q.c==='sm'?'':q.c}});
-    top.append(nm,ta);body.append(top,info);li.append(num('Minutes stopped',s.min,v=>{s.min=v;mine();times();save()},'oninput',5),body,x);track(li,s);ol.append(li)});
-  if(stops.length){const li=el('li','stop'),why=el('span'),b=el('div','body');li.append(el('span'),el('b','c',R.km.toFixed(1)));leg(prev,R.km,refill,cell('leg',li),why);const e=cell('eta',li);T.push(()=>e(day(eta(R.km+1e-6)),range(R.km+1e-6)));b.append(el('b','nm','Finish'),' ',why);li.append(el('span'),b);ol.append(li)}
+    top.append(nm,ta);body.append(top,info);li.append(num('Minutes stopped',s.min,v=>{s.min=v;mine();times();save()},'oninput',5),gain('c','carb','Carbs to add in grams',10),gain('w','water','Water to add in litres, empty means '+(s.sid?'fill up':'none'),.1),body,x);track(li,s);ol.append(li)});
+  if(stops.length){const li=el('li','stop'),why=el('span'),b=el('div','body');li.append(el('span'),el('b','c',R.km.toFixed(1)));leg(prev,R.km,refill,cell('leg',li),why);const e=cell('eta',li);T.push(()=>e(day(eta(R.km+1e-6)),range(R.km+1e-6)));const lk=el('span','info'),fc=el('div','fc'),fw=el('div','fc');fc.style.paddingTop=fw.style.paddingTop='3px';left('c',0,fc);left('w',0,fw);lacks(0,lk);b.append(el('b','nm','Finish'),' ',why,lk);li.append(el('span'),fc,fw,b);ol.append(li)}
   for(const p of pins)p.remove();pins=map?stops.map((s,i)=>{const m=el('div','pin '+type(s),String(i+1));m.title=s.name;return new maplibregl.Marker({element:m,anchor:'bottom'}).setLngLat(s.lat!=null?[s.lon,s.lat]:at(s.km)).addTo(map)}):[];
   times()}
 const labels=()=>{for(const i of['fast','slow'])$(i+'V').textContent=$(i).value};
-function times(){if(!R)return;labels();prefs();pace();for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
+function times(){if(!R)return;labels();prefs();pace();for(const x of['c','w'])sup[x]=[carry(x,1),carry(x,1+slow())];for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
   findNights();const fin=eta(R.km+1e-6),stat=(l,v,x)=>{const d=el('div'),q=el('dd','',v);if(x)q.append(' ',el('small','',x));d.append(el('dt','',l),q);return d};
   $('sum').hidden=false;$('sum').replaceChildren(stat('Distance',R.km.toFixed(0)+' km'),stat('Climbing',R.up==null?'Unknown':Math.round(R.up)+' m',R.up==null?'no elevation in this GPX, so climbs are not counted':''),stat('Finish',day(fin),range(R.km+1e-6)),stat('Total time',dur(ride(R.km)+st)),stat('Stopped',dur(st)),stat('Average while riding',(R.km/ride(R.km)).toFixed(1)+' km/h'),
+    ...['c','w'].map(x=>{const h=ride(R.km)+st,z=zones(sup[x][0])[0],have=val('carb0')+stops.reduce((a,s)=>a+(s.carb||0),0);return stat(FNAME[x]+' needed',amt[x](h*val(x==='c'?'carbG':'drink')),[x==='c'?amt.c(have)+' planned':'',z?`empty from km ${z[0].toFixed(0)}`:''].filter(Boolean).join(', '))}),
     ...(nights.length?[stat('Riding in the dark',nights.map(([a,b])=>`km ${Math.round(a)}–${Math.round(b)}`).join(', '),nights.length===1?`${clock(eta(nights[0][0]))}–${clock(eta(nights[0][1]))}`:'')]:[]));size();
-  if(map?.getSource('s')){map.getSource('r').setData(line());map.getSource('n').setData(nightLine());map.getSource('s').setData(fc());theme()}profile();graph();list()}
+  if(map?.getSource('s')){map.getSource('r').setData(line());map.getSource('n').setData(nightLine());map.getSource('s').setData(fc());theme()}profile();graph();strips();list()}
 const NS='http://www.w3.org/2000/svg',pen=v=>(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
 const axisName=(mk,t,y)=>mk('text',{transform:`translate(13 ${y}) rotate(-90)`,'text-anchor':'middle'},t);
 const kmAtX=(v,e)=>{const b=v.getBoundingClientRect(),[k0,k1]=bounds();return Math.max(k0,Math.min(k1,k0+(e.clientX-b.left-PL)/(b.width-PL-PR)*(k1-k0)))};
@@ -464,6 +493,22 @@ function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeigh
   if(shops.length)for(const k of hole(k0,k1))mk('rect',{x:X(cl(k[0][3])),y:B,width:X(cl(k.at(-1)[3]))-X(cl(k[0][3])),height:5,fill:'var(--todo)'});$('hint2').hidden=!(shops.length&&missing);
   const g=mk('g',{'pointer-events':'none',visibility:'hidden'}),add=pen(g),ln=add('line',{y1:0,y2:B,stroke:'var(--ink)'}),bg=add('rect',{x:24,width:PL-26,height:18,fill:'#fff'}),tx=add('text',{class:'v',x:PL-7,'text-anchor':'end'});
   cur.p=k=>{const on=k!=null&&k>=k0&&k<=k1;for(const[,e]of ends)e.setAttribute('visibility','visible');g.setAttribute('visibility',on?'visible':'hidden');if(!on)return;ln.setAttribute('x1',X(k));ln.setAttribute('x2',X(k));const m=altAt(k);if(m!=null&&Y){const y=Math.max(T0+14,Math.min(B,Y(m)+4));bg.setAttribute('y',y-13);tx.setAttribute('y',y);tx.textContent=Math.round(m)+' m';for(const[q,e]of ends)if(Math.abs(q-y)<17)e.setAttribute('visibility','hidden')}};cur.p(hk??focus);
+  v.onmousemove=e=>hover(kmAtX(v,e));v.onmouseleave=()=>hover(null);v.onclick=e=>go(kmAtX(v,e))}
+/* carbs and water strips under the elevation profile */
+function strips(){if(!R||!sup.c.length)return;const v=$('fsvg'),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const mk=pen(v),[k0,k1]=bounds(),X=k=>PL+(k-k0)/(k1-k0)*(W-PL-PR),cl=k=>Math.max(k0,Math.min(k1,k)),rowH=(H-4)/2,marks=[];
+  v.replaceChildren();v.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  ['c','w'].forEach((x,n)=>{const T0=n*(rowH+4),B=T0+rowH-2,[p,q]=sup[x],top=Math.max(x==='c'?50:.5,...p.legs.map(g=>g.l)),Y=l=>B-Math.min(1,l/top)*(rowH-8),c=`var(--${x==='c'?'carb':'water'})`;
+    mk('rect',{x:PL,y:T0,width:W-PL-PR,height:B-T0,fill:'var(--plot)'});for(const[a,b]of nights)if(b>k0&&a<k1)mk('rect',{x:X(cl(a)),y:T0,width:Math.max(1,X(cl(b))-X(cl(a))),height:B-T0,fill:'var(--night)'});
+    const path=o=>{const pt=[];for(const g of o.legs){if(g.b<k0||g.a>k1)continue;const a=cl(g.a),b=cl(g.b),m=Math.max(1,Math.ceil((X(b)-X(a))/4)),ks=[];for(let i=0;i<=m;i++)ks.push(a+(b-a)*i/m);if(g.z!=null&&g.z>a&&g.z<b){ks.push(g.z);ks.sort((a,b)=>a-b)}for(const k of ks)pt.push(`${X(k).toFixed(1)},${Y(Math.max(0,g.l-g.rate*(ride(k)-ride(g.a)))).toFixed(1)}`)}return pt};
+    const pt=path(p);mk('path',{d:`M${X(k0)},${B}L${pt.join('L')}L${X(k1)},${B}Z`,fill:c,'fill-opacity':.3});
+    const zs=zones(p);for(const[a,b]of zs)if(b>k0&&a<k1){const l=X(cl(a)),w=Math.max(2,X(cl(b))-l);mk('rect',{x:l,y:T0,width:w,height:B-T0,fill:'var(--red)','fill-opacity':.2});mk('rect',{x:l,y:B-4,width:w,height:4,fill:'var(--red)'})}
+    if(slow()>0){for(const[a,b]of zones(q))if(b>k0&&a<k1)mk('rect',{x:X(cl(a)),y:B-1.5,width:Math.max(2,X(cl(b))-X(cl(a))),height:3,fill:'var(--slow)'});mk('polyline',{points:path(q).join(' '),fill:'none',stroke:'var(--slow)','stroke-width':1.5,'stroke-dasharray':'4 3'})}
+    mk('polyline',{points:pt.join(' '),fill:'none',stroke:c,'stroke-width':1.8});
+    for(const s of stops)if(s.km>=k0&&s.km<=k1)mk('line',{x1:X(s.km),x2:X(s.km),y1:n?T0-4:0,y2:B,stroke:`var(--${s.kind==='water'?'water':s.sid?'stop':'mute'})`,'stroke-opacity':.7});
+    for(const[a,b]of zs)if(a>=k0&&a<k1&&X(cl(b))-X(a)>104)mk('text',{x:X(a)+5,y:T0+15,style:'fill:var(--red);font-weight:600;paint-order:stroke;stroke:#fff;stroke-width:3px'},'empty from km '+a.toFixed(0));
+    axisName(mk,FNAME[x],(T0+B)/2);const hi=mk('text',{x:PL-7,y:T0+13,'text-anchor':'end'},amt[x](top)),lo=mk('text',{x:PL-7,y:B,'text-anchor':'end'},'0');
+    const now=mk('text',{class:'v',x:PL-7,y:(T0+B)/2+5,'text-anchor':'end',visibility:'hidden'});marks.push(k=>{const on=k!=null;now.setAttribute('visibility',on?'visible':'hidden');for(const e of[hi,lo])e.setAttribute('visibility',on?'hidden':'visible');if(on)now.textContent=amt[x](level(p,k))})});
+  const ln=mk('line',{y1:0,y2:H,stroke:'var(--ink)','pointer-events':'none'});cur.f=k=>{const on=k!=null&&k>=k0&&k<=k1;ln.setAttribute('visibility',on?'visible':'hidden');if(on){ln.setAttribute('x1',X(k));ln.setAttribute('x2',X(k))}for(const m of marks)m(on?k:null)};cur.f(hk??focus);
   v.onmousemove=e=>hover(kmAtX(v,e));v.onmouseleave=()=>hover(null);v.onclick=e=>go(kmAtX(v,e))}
 /* time graph: km across, clock time up. Light bar: opening hours. Dark part: open while you could be there. */
 let pinned=null;
@@ -502,30 +547,30 @@ function graph(){
   v.onmousemove=e=>{const o=near(e);hover(o?o.s.km:kmAtX(v,e));if(pinned)return;if(o)tip(o,false);else $('tip').hidden=true};v.onmouseleave=()=>{hover(null);if(!pinned)$('tip').hidden=true};
   v.onclick=e=>{const o=near(e);if(o){pinned=o;tip(o,true)}else go(kmAtX(v,e))};
 }
-function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}.`));
+function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}. Pack ${amt.c(val('carb0'))} of carbs and ${amt.w(val('bottle'))} of water. Per hour: eat ${amt.c(val('carbG'))}, drink ${+val('drink').toFixed(2)} L.`));
   const t=el('table'),h=el('thead'),hr=el('tr');for(const x of['km','Arrive','Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
-  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;const ar=el('td','t');ar.append(el('div','p',day(w)),el('div','',range(s.km,s.id)));g.append(el('b','n',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));if(s.sid&&s.kind==='water')g.append(el('div','',spare(s)));r.append(el('td','k',Math.round(s.km)),ar,g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
+  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;const ar=el('td','t');ar.append(el('div','p',day(w)),el('div','',range(s.km,s.id)));g.append(el('b','n',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q&&q.t+(note(s)&&'.'+note(s).replace(/\.$/,'')),s.min+' min'].filter(Boolean).join(', ')));if(s.sid&&s.kind==='water')g.append(el('div','',spare(s)));r.append(el('td','k',Math.round(s.km)),ar,g,el('td','b',[s.buy.trim(),s.carb?`${amt.c(s.carb)} carbs`:'',s.water?`${+s.water.toFixed(2)} L water`:''].filter(Boolean).join('\n')));b.append(r)}t.append(h,b);o.append(t)}
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
-const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg','fast','slow','down'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
+const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg','fast','slow','down',...FUEL_IN])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
 for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=kinds.has(k);i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);const dt=el('span','d');dt.style.cssText='margin:0;background:'+KINDS[k][1];l.append(i,dt,n);$('kinds').append(l)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
-for(const i of['speed','start','cc','watt','kg','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
+for(const i of['speed','start','cc','watt','kg','down',...FUEL_IN])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=list;
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
 const panel=v=>{$('set').hidden=!v;$('setb').setAttribute('aria-expanded',v);(v?$('setx'):$('setb')).focus()};$('setb').onclick=()=>panel($('set').hidden);$('setx').onclick=()=>panel(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden)panel(false)});
-const slide=v=>{win=v;profile();graph();hover(null)},pan=n=>{const[a,b]=bounds();slide(Math.max(0,Math.min(R.km-(b-a),a+n*(b-a)*.8)))};$('pl').onclick=()=>pan(-1);$('pr').onclick=()=>pan(1);$('zoom').onchange=()=>slide(focus!=null?focus-$('zoom').value/2:win);$('theme').onchange=theme;$('find').onclick=()=>loading?pause():find();$('sug').onclick=()=>suggest();$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+const slide=v=>{win=v;profile();graph();strips();hover(null)},pan=n=>{const[a,b]=bounds();slide(Math.max(0,Math.min(R.km-(b-a),a+n*(b-a)*.8)))};$('pl').onclick=()=>pan(-1);$('pr').onclick=()=>pan(1);$('zoom').onchange=()=>slide(focus!=null?focus-$('zoom').value/2:win);$('theme').onchange=theme;$('find').onclick=()=>loading?pause():find();$('sug').onclick=()=>suggest();$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 /* the bar under the charts: drag, arrow keys, double-click to reset */
-const setTop=h=>{const a=$('app').clientHeight||700;h=h&&Math.round(Math.max(240,Math.min(a-170,h)));if(h)$('app').style.setProperty('--top',h+'px');else $('app').style.removeProperty('--top');try{h?localStorage.setItem('rsp:top',h):localStorage.removeItem('rsp:top')}catch(e){}};
+const setTop=h=>{const a=$('app').clientHeight||700;h=h&&Math.round(Math.max(240,Math.min(a-170,h)-124));if(h)$('app').style.setProperty('--top',h+'px');else $('app').style.removeProperty('--top');try{h?localStorage.setItem('rsp:top',h):localStorage.removeItem('rsp:top')}catch(e){}};
 const grip=$('grip'),topH=()=>$('top').offsetHeight;grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const y=e.clientY,h=topH();grip.onpointermove=m=>setTop(h+m.clientY-y);grip.onpointerup=grip.onpointercancel=()=>grip.onpointermove=null;e.preventDefault()};
 grip.ondblclick=()=>setTop(0);grip.onkeydown=e=>{const d={ArrowUp:-24,ArrowDown:24}[e.key];if(d){setTop(topH()+d);e.preventDefault()}};
-try{const h=+localStorage.getItem('rsp:top');if(h)$('app').style.setProperty('--top',`min(${h}px,calc(100% - 170px))`)}catch(e){}
-const ro=new ResizeObserver(()=>{profile();graph()});ro.observe($('prof'));ro.observe($('graph'));addEventListener('resize',size);size();
+try{const h=+localStorage.getItem('rsp:top');if(h)$('app').style.setProperty('--top',h+'px')}catch(e){}
+const ro=new ResizeObserver(()=>{profile();graph();strips()});ro.observe($('prof'));ro.observe($('graph'));ro.observe($('fbox'));addEventListener('resize',size);size();
 try{const l=JSON.parse(localStorage.getItem('rsp:last'));if(l)open(l.name,l.pts)}catch(e){}
 }
 </script>
