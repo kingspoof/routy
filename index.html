@@ -90,7 +90,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 <main id="app" hidden>
   <div id="left">
     <div id="mapbox"><div id="map"></div><div id="graph" hidden><p><i style="background:#8dd7bc"></i>Faster than planned (earlier). <i style="background:#f5b399"></i>Slower (later). Bars: opening hours, dark where they meet your ride. Dashed: hours unknown. % is a rough chance it is open.</p><svg id="gsvg" role="img" aria-label="Clock time against distance. Your ride is a band, shop opening hours are vertical bars. The same data is in the shop list."></svg><div id="tip" hidden></div></div><div id="sky"><span class="seg"><button id="vmap" aria-pressed="true">Map</button><button id="vgraph" aria-pressed="false">Time graph</button></span><select id="zoom" aria-label="Distance shown" hidden><option value="0">Whole route</option><option value="200">200 km from “From km”</option><option value="80">80 km from “From km”</option></select><select id="theme" aria-label="Map theme"><option value="auto">Map: auto</option><option value="day">Map: day</option><option value="night">Map: night</option></select><span id="dark"></span></div></div>
-    <div id="prof"><p id="hint">Click the profile to jump to a km. Grey: by your planned time it is night (20:00–07:00) or Sunday.</p><svg id="svg" role="img" aria-label="Elevation profile"></svg></div>
+    <div id="prof"><p id="hint">Click the profile to jump to a km. Grey: by your planned time it is night (20:00–07:00) or Sunday.<span id="hint2"></span></p><svg id="svg" role="img" aria-label="Elevation profile"></svg></div>
   </div>
   <div id="right">
     <section><div class="row" style="justify-content:space-between"><h2>Your stops</h2><button id="addb">Add break at km…</button></div>
@@ -133,6 +133,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KINDS={supermarket:['Supermarket','#0b57a4','#6db3ff'],convenience:['Kiosk / convenience','#7a3fa0','#cf9bf5'],bakery:['Bakery','#a35400','#ffb066'],fuel:['Petrol station','#b3201b','#ff8a80'],water:['Drinking water','#00808a','#5fdce6']};
+const SPARE={grave:'Cemetery',tap:'Water tap'}; // only used as a last-resort backup for a fountain, not listed
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://ovp.dresel.systems/api/interpreter'];
 let R=null,stops=[],shops=[],kinds=new Set(Object.keys(KINDS).filter(k=>k!=='water')),map=null,pins=[],focus=null,uid=1,popup=null,job=0;
 
@@ -219,28 +220,34 @@ function is247(s){if(!s.oh||s.kind==='water')return false;if(/^\s*24\/7\s*$/.tes
 const SKIP247={ch:true}; // default per country, off elsewhere
 const ignored=s=>s.kind==='fuel'&&s.sh!==1&&$('no247').checked&&is247(s); // a listed shop keeps it in
 
-/* A fountain can be turned off. Its backup is a likely open shop within 500 m, or else the next fountain or open shop up to 10 km on.
+const count=a=>a.filter(s=>KINDS[s.kind]).length;
+/* A fountain can be turned off. Its backup is a likely open shop within 500 m, or else the next fountain or open shop up to 10 km on,
+   or as a last resort a cemetery, which often has a tap.
    Taps under 300 m apart may share one supply, so they don't count as each other's backup. */
 const sure=s=>{if(s.kind==='water'||s.sh===0||ignored(s)||!kinds.has(s.kind))return false;const q=check(s);return q.ch>=.8};
-function backup(w){const o=Math.min(1000,+$('off').value||300),me=w.sid||w.id,near=shops.filter(s=>s.id!==me&&s.off<=o&&s.km>w.km-1&&s.km<=w.km+10),d=s=>dist([w.lon,w.lat],[s.lon,s.lat]);
+function backup(w){const o=Math.min(1000,+$('off').value||300),me=w.sid||w.id,around=shops.filter(s=>s.id!==me&&s.off<=Math.max(o,500)&&s.km>w.km-1&&s.km<=w.km+10),near=around.filter(s=>s.off<=o),d=s=>dist([w.lon,w.lat],[s.lon,s.lat]);
   const by=near.filter(s=>d(s)<=.5&&sure(s)).sort((a,b)=>d(a)-d(b))[0];if(by)return{s:by,by:true,t:`${by.name}, ${Math.max(10,Math.round(d(by)*100)*10)} m away, likely open`};
-  const on=near.find(s=>s.km>w.km&&d(s)>=.3&&(s.kind==='water'||sure(s)));return on?{s:on,t:`${on.name}, km ${on.km.toFixed(1)}, ${where(on)}`}:null}
-const spare=w=>{const b=backup(w);return b?`Backup if it is off: ${b.t}.`:missing?'Backup not known yet, shops are still loading.':'No backup within 10 km if it is off. Fill up before.'};
+  const on=near.find(s=>s.km>w.km&&d(s)>=.3&&(s.kind==='water'||sure(s)));if(on)return{s:on,t:`${on.name}, km ${on.km.toFixed(1)}, ${where(on)}`};
+  for(const g of around.filter(s=>s.kind==='grave').sort((a,b)=>(d(a)>.5)-(d(b)>.5)||a.km-b.km)){if(g.km<w.km&&d(g)>.5)continue;
+    const taps=shops.filter(s=>s.kind==='tap'&&Math.abs(s.km-g.km)<1&&dist([g.lon,g.lat],[s.lon,s.lat])<=.15);if(taps.length&&taps.every(s=>s.nd))continue; // tap marked as not drinkable
+    return{s:g,last:true,t:`${g.name==='Cemetery'?'':'cemetery '}${g.name==='Cemetery'?'cemetery':g.name}, km ${g.km.toFixed(1)}, ${where(g)}, ${taps.length?'tap on the map, check that it is drinkable':'tap not confirmed'}${isNight(g.km)?', gate may be locked at night':''}`}}
+  return null}
+const spare=w=>{const b=backup(w);return b?`Backup if it is off: ${b.t}.`:hole(w.km,w.km+10).length?'Backup not known, the next 10 km are not searched yet.':'No backup within 10 km if it is off. Fill up before.'};
 
 /* saving */
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
-const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,slow:$('slow').value,down:$('down').value});
+const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,pend,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,slow:$('slow').value,down:$('down').value});
 let full=false;
 function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
 function restore(p){for(const i of['speed','watt','kg','down',...(p.slow?['fast','slow']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
-function open(name,pts,p){halt();loading=again=false;R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
+function open(name,pts,p){halt();loading=again=false;pend=null;R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
   if(!p)try{p=JSON.parse(localStorage.getItem(keyOf(name)))}catch(e){}
   if(p)restore(p);$('drop').hidden=true;$('app').hidden=false;$('save').disabled=$('print').disabled=false;
-  $('fstat').textContent=shops.length?shops.length+' places loaded.':'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
-  pace();size();initMap();render();save();if(missing)find()}
+  $('fstat').textContent=shops.length?count(shops)+' places loaded.':'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
+  pace();size();initMap();render();const go=p?.pend;save();if(missing){idle();if(go==='sug')suggest(true);else if(go==='all')find()}}
 async function load(f){if(!f)return;try{const t=await f.text();if(/\.json$/i.test(f.name)){const p=JSON.parse(t);if(!p.pts||!p.name)throw Error('This is not a plan saved by this page.');open(p.name,p.pts,p)}else open(f.name.replace(/\.gpx$/i,''),parse(t))}catch(e){say(e instanceof SyntaxError?'This is not a readable plan file.':e.message)}}
 let mt;function say(t,undo){const m=$('msg');m.replaceChildren(el('span','',t));if(undo){const b=el('button','','Undo');b.onclick=()=>{undo();m.hidden=true};m.append(b)}m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,8000)}
 
@@ -277,7 +284,7 @@ const fc=()=>({type:'FeatureCollection',features:visible().flatMap(s=>{let o=1;i
 function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));map?.jumpTo({center:at(km),zoom:z});profile();graph();list()}
 
 /* shops */
-function kindOf(t){if(t.amenity==='drinking_water')return'water';if(t.amenity==='fuel')return'fuel';return t.shop==='kiosk'?'convenience':t.shop}
+function kindOf(t){if(t.amenity==='drinking_water')return'water';if(t.amenity==='fuel')return'fuel';if(t.landuse==='cemetery'||t.amenity==='grave_yard')return'grave';if(t.man_made==='water_tap')return'tap';return t.shop==='kiosk'?'convenience':t.shop}
 const live=new Set();
 async function ask(url,q){const c=new AbortController(),t=setTimeout(()=>{c.slow=true;c.abort()},45000);live.add(c);
   try{const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw Error(r.status);const j=JSON.parse(await r.text());if(/timed out/i.test(j.remark||'')){c.slow=true;throw Error('slow')}if(!Array.isArray(j.elements)||/error/i.test(j.remark||''))throw Error('busy');return j.elements}catch(e){e=Error(c.slow?'slow':'busy');throw e}finally{clearTimeout(t);live.delete(c)}}
@@ -287,35 +294,35 @@ let ccSet=false; // true once the country is chosen by hand or known for this ro
 async function country(me){const p=R.P[R.P.length>>1];for(const u of SERVERS){if(me!==job||ccSet)return;try{const e=await ask(u,`[out:json][timeout:20];is_in(${p[1].toFixed(4)},${p[0].toFixed(4)})->.a;rel(pivot.a)[admin_level=2][boundary=administrative];out tags;`);if(me!==job||ccSet)return;const c=e.map(x=>(x.tags?.['ISO3166-1:alpha2']||x.tags?.['ISO3166-1']||'').toLowerCase()).find(c=>[...$('cc').options].some(o=>o.value===c));if(c){$('cc').value=c;ccSet=true;times();save();return}}catch(e){}}}
 const rest=SERVERS.map(()=>({until:0,n:0})); // when each server may be asked again; waits grow while it is busy
 const nap=ms=>new Promise(r=>setTimeout(r,ms)),kms=k=>Math.max(0,k.at(-1)[3]-k[0][3]);
-let loading=false,again=false; // again: redo the suggestions once every part is in
+let loading=false,again=false,pend=null; // pend: what to carry on with after a reload
+const pause=()=>{halt();pend=null;again=false;idle();save()},hole=(a,b)=>(missing||[]).filter(k=>k[0][3]<b&&k.at(-1)[3]>a); // again: plan again once the parts are in
 const gaps=()=>{const o=[];for(const k of[...missing].sort((a,b)=>a[0][3]-b[0][3])){const a=Math.round(k[0][3]),b=Math.round(k.at(-1)[3]);if(o.length&&a<=o.at(-1)[1])o.at(-1)[1]=b;else o.push([a,b])}return o.map(x=>x.join('\u2013')).join(', ')};
-function idle(){loading=false;$('find').textContent=missing?'Continue':'Find shops';$('fstat').textContent=missing?`${shops.length} places so far. Still missing: km ${gaps()}.`:shops.length+' places found.'}
+function idle(){loading=false;$('find').textContent=missing?(shops.length?'Load the rest':'Find shops'):'Find shops';$('fstat').textContent=missing?`${count(shops)} places so far. Not searched yet: km ${gaps()}.`:count(shops)+' places found.'}
 function halt(){job++;for(const c of live)c.abort()}
 /* One small part of the route at a time per server. Each part is saved when it arrives, so a reload carries on from there.
    The backup servers join after 8 s. A busy server gets a break of 15 s, then 30 s, up to 5 min. */
-async function find(){
-  if(loading){halt();idle();save();return}
-  const me=++job,queue=missing?[...missing]:parts(),busy=new Set(),got=new Map((missing?shops:[]).map(s=>[s.id,s]));loading=true;$('find').textContent='Pause';
-  const open=()=>[...busy,...queue],total=R.km,sync=()=>{missing=open();if(!missing.length)missing=null};sync();save();
+async function find(only){ // only: load just these parts, for the suggestions
+  const me=++job,queue=only||(missing?[...missing]:parts()),later=only?missing.filter(k=>!only.includes(k)):[],busy=new Set(),got=new Map((missing?shops:[]).map(s=>[s.id,s]));loading=true;pend=only?'sug':'all';$('find').textContent='Pause';
+  const open=()=>[...busy,...queue],total=only?only.reduce((a,k)=>a+kms(k),0):R.km,sync=()=>{missing=[...open(),...later];if(!missing.length)missing=null};sync();save();
   if(!ccSet)country(me);
   const stat=()=>{const left=open().reduce((a,k)=>a+kms(k),0),w=Math.ceil((Math.min(...rest.map(x=>x.until))-Date.now())/1000);
-    $('fstat').textContent=`${Math.round(Math.max(0,total-left))} of ${Math.round(total)} km loaded, ${got.size} places so far.`+(!busy.size&&w>0?` The free servers are busy, next try in ${w} s.`:'')+' You can keep planning. If you close the page, it carries on when you open it again.'};
+    $('fstat').textContent=`${Math.round(Math.max(0,total-left))} of ${Math.round(total)} km loaded${only?' around your next stops':''}, ${count([...got.values()])} places so far.`+(!busy.size&&w>0?` The free servers are busy, next try in ${w} s.`:'')+' You can keep planning. If you close the page, it carries on when you open it again.'};
   stat();const tick=setInterval(()=>me===job?stat():clearInterval(tick),1000);
   await Promise.all(SERVERS.map(async(url,n)=>{const z=rest[n];if(n)for(let i=0;i<8&&open().length&&me===job;i++)await nap(1000);
     while(me===job&&open().length){
       if(!queue.length||z.until>Date.now()){await nap(500);continue}
       const k=queue.shift();busy.add(k);z.until=Date.now()+3000;
       const a='(around:1100,'+k.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(',')+')';let els=null,why='';
-      try{els=await ask(url,`[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water)$"]${a};);out tags center;`)}catch(e){why=e.message}
+      try{els=await ask(url,`[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water|grave_yard)$"]${a};wr[landuse=cemetery]${a};node[man_made=water_tap]${a};);out tags center;`)}catch(e){why=e.message}
       if(me!==job)return;busy.delete(k);
       if(!els){z.until=Date.now()+Math.min(300,15*2**z.n++)*1000;
         if(why==='slow'&&kms(k)>8&&k.length>2){const m=k.length>>1;queue.unshift(k.slice(0,m+1),k.slice(m))}else queue.unshift(k);sync();continue}
       z.n=0;z.until=Date.now()+1500;
       for(const e of els){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,id=e.type[0]+e.id;if(lat==null||got.has(id)||t.access==='private')continue;
-        const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]||l.off>1000)continue;
-        got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
+        const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]&&!SPARE[kind]||l.off>1000)continue;
+        got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||SPARE[kind]||KINDS[kind][0],...(kind==='tap'?{nd:t.drinking_water==='no'}:{}),br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
       sync();shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save()}}));
-  clearInterval(tick);if(me!==job)return;idle();save();if(again){again=false;if(shops.length)suggest()}}
+  clearInterval(tick);if(me!==job)return;pend=null;idle();profile();graph();save();if(again){again=false;suggest(true)}}
 const stopOf=s=>({id:uid++,sid:s.id,kind:s.kind,sh:s.sh,br:s.br,wd:s.wd,name:s.name,oh:s.oh,addr:s.addr,lat:s.lat,lon:s.lon,km:s.km,off:s.off,side:s.side,min:s.kind==='water'?5:15,buy:''});
 function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops.');skip.delete(s.id);stops.push(stopOf(s));render();save()}
 
@@ -339,13 +346,13 @@ function bonus(s){ // up to 1 h of timing for the top favourite, 9 min less per 
   const g=list.indexOf('petrol stations');if(g>=0&&petrol(s)&&(i<0||g<i))i=g;
   return i<0?0:Math.max(.2,1-i*.15)}
 function cost(s,h,want){ // in hours: how far off the wanted time, plus penalties
-  let c=h>want?(h-want)*1.5:want-h;c+=s.off/1200;if(s.kind==='water'){const b=backup(s);return c+(b?b.by?0:.3:1.5)}
+  let c=h>want?(h-want)*1.5:want-h;c+=s.off/1200;if(s.kind==='water'){const b=backup(s);return c+(b?b.by?0:b.last?.8:.3:1.5)}
   const q=check(s);if(q.closed)return null;
   if(q.ch==null){const n=eta(s.km).getHours();const bad=n>=20||n<7||eta(s.km).getDay()===0;if(bad&&s.kind!=='fuel')return null;c+=bad?2:.6;if(!bad)c-=bonus(s)/2}else c+=(1-q.ch)*5-(q.ch>=.8?bonus(s):0);
   if(s.kind==='fuel'){if(s.sh===0)return null;c+=s.sh?.1:chain(s)?.25:.5}else if(s.kind!=='supermarket'&&!bonus(s))c+=.15;
   if(!chain(s))c+=1.2; // big chains are more predictable; a likely open independent still beats a doubtful chain
   return c}
-function fill(every,counts,pool,gap,avoid,notes){
+function fill(every,counts,pool,gap,avoid,notes,need){ // need: collects parts to search, only around the times a stop is due
   const end=ride(R.km);let last=0,from=null; // from: where a stretch without any find began
   const note=h=>{const a=from??last;if(h-a>every*1.4)notes.push(`${gap(h-a)}, km ${Math.round(kmAt(a))} to ${Math.round(kmAt(h))}.`);from=null};
   for(let n=0;n<200;n++){
@@ -354,21 +361,27 @@ function fill(every,counts,pool,gap,avoid,notes){
     if(end<=last+every*1.2){note(end);return}
     const want=last+every;let best=null;
     for(const [lo,hi]of[[.5,1.35],[.25,2]]){for(const s of pool){const h=ride(s.km);if(h<last+every*lo||h>last+every*hi||h>end-.25||next!=null&&h>next-every*.25||avoid.has(s.id)||skip.has(s.id)||stops.some(x=>x.sid===s.id))continue;let c=cost(s,h,want);if(c!=null&&counts===isRefill&&s.kind!=='water')c+=.6;if(c!=null&&(!best||c<best.c))best={s,h,c}}if(best)break}
+    if(missing){const w=kmAt(want),far=k=>Math.max(0,k[0][3]-w,w-k.at(-1)[3]),good=best&&(best.s.kind==='water'||check(best.s).ch>=.8&&chain(best.s)),top=Math.min(last+every*1.35,end-.25,next!=null?next-every*.25:1e9);
+      if(!(good&&best.h>=last+every*.7&&best.h<=last+every*1.2)){let m=hole(kmAt(last+every*.5),kmAt(top)).sort((a,b)=>far(a)-far(b))[0];if(good&&m&&far(m))m=null;if(!m&&!best)m=hole(kmAt(last+every*.25),kmAt(Math.min(last+every*2,end))).sort((a,b)=>far(a)-far(b))[0];
+        if(m){need.add(m);last=want;from=null;continue}}}
     if(best){note(best.h);stops.push({...stopOf(best.s),sug:true});last=best.h;continue}
     const to=next!=null?Math.min(next,last+every*2):Math.min(end,last+every*2);from??=last;last=to;if(last>=end-1e-6){note(end);return}}}
 const kmAt=h=>{let a=0,b=R.km;for(let i=0;i<40;i++){const m=(a+b)/2;ride(m)<h?a=m:b=m}return a};
-function suggest(){
-  if(!shops.length||missing){again=true;if(!loading)find();if(!shops.length)return say('Loading shops first. The suggestions follow once the route is loaded.')}
-  const before=stops.map(s=>({...s})),off=Math.min(1000,+$('off').value||300),near=shops.filter(s=>s.off<=off&&!ignored(s)),food=near.filter(s=>s.kind!=='water'&&kinds.has(s.kind)),water=near.filter(s=>s.kind==='water');
+let undoTo=null;
+function suggest(more){ // plans with what is loaded, then loads only the parts it still needs and plans again
+  if(!shops.length&&!missing)missing=parts();
+  if(!more)undoTo=stops.map(s=>({...s}));const need=new Set();
+  const off=Math.min(1000,+$('off').value||300),near=shops.filter(s=>s.off<=off&&!ignored(s)),food=near.filter(s=>s.kind!=='water'&&kinds.has(s.kind)),water=near.filter(s=>s.kind==='water');
   const sh=Math.max(1,+$('shopH').value||3),wh=Math.max(.5,+$('waterH').value||1.5),avoid=new Set();let notes=[];
   stops=stops.filter(s=>!s.sug);
-  for(let i=0;i<4;i++){notes=[];fill(sh,isFood,food,h=>dur(h)+' without a shop that looks open',avoid,notes);const n2=[];
-    fill(wh,isRefill,[...water,...food],h=>dur(h)+' without water',avoid,n2);notes.push(...n2);
+  for(let i=0;i<4;i++){notes=[];fill(sh,isFood,food,h=>dur(h)+' without a shop that looks open',avoid,notes,need);if(need.size)break;const n2=[];
+    fill(wh,isRefill,[...water,...food],h=>dur(h)+' without water',avoid,n2,need);notes.push(...n2);if(need.size)break;
     const shut=stops.filter(s=>s.sug&&s.kind!=='water'&&check(s,s.id).closed); // the extra stops shift arrival times
     if(!shut.length)break;for(const s of shut)avoid.add(s.sid);stops=stops.filter(s=>!shut.includes(s)&&!(s.sug&&i<3))}
-  const n=stops.filter(s=>s.sug);focus=null;render();save();
-  $('sstat').replaceChildren(...[`${n.filter(isFood).length} shops and ${n.filter(s=>s.kind==='water').length} fountains suggested. Remove or edit any of them.`,...notes,...(k=>k?[`${k} of the fountains ${k>1?'have':'has'} no backup within 10 km.`]:[])(missing?0:n.filter(s=>s.kind==='water'&&!backup(s)).length),...(missing?[`No shop data yet for km ${gaps()}. The suggestions update once it is loaded.`]:[])].map(t=>el('li','',t)));
-  say('Stops suggested.',()=>{stops=before;$('sstat').replaceChildren();render();save()})}
+  const n=stops.filter(s=>s.sug);if(!need.size)for(const s of n)if(s.kind==='water'&&!backup(s))for(const k of hole(s.km,s.km+10))need.add(k);
+  const load=need.size&&!loading;if(need.size)again=true;focus=null;render();save();
+  $('sstat').replaceChildren(...[`${n.filter(isFood).length} shops and ${n.filter(s=>s.kind==='water').length} fountains suggested. Remove or edit any of them.`,...(need.size?[]:notes),...(k=>k?[`${k} of the fountains ${k>1?'have':'has'} no backup within 10 km.`]:[])(n.filter(s=>s.kind==='water'&&!backup(s)&&!hole(s.km,s.km+10).length).length),...(need.size?['Still loading shops where the next stops are due. The suggestions update by themselves.']:missing?['Only the stretches where a stop is due were searched. “Load the rest” shows every shop.']:[])].map(t=>el('li','',t)));
+if(load)find([...need]);else if(!need.size)say('Stops suggested.',()=>{stops=undoTo||[];$('sstat').replaceChildren();render();save()})}
 
 /* drawing */
 function list(){const ig=shops.filter(ignored).length;$('ign').textContent=ig?`${ig} petrol stations open 24/7 without a listed shop are ignored (see Settings).`:'';
@@ -377,6 +390,7 @@ function list(){const ig=shops.filter(ignored).length;$('ign').textContent=ig?`$
   for(const s of visible()){if(s.km<from)continue;const h=check(s);if(only&&h.closed)continue;if(n===40){more=true;break}n++;
     const li=el('li','shop'),m=el('div'),nm=el('b','',s.name);nm.style.color=KINDS[s.kind][1];m.append(nm,el('span','sm',`${KINDS[s.kind][0]}, ${where(s)}, ${span(s.km)}. `),el('span','sm '+h.c,h.t),el('span','sm',note(s)));m.style.cursor='pointer';m.onclick=()=>{map?.jumpTo({center:[s.lon,s.lat],zoom:14});if(map)pop(s)};
     const b=el('button','',have.has(s.id)?'Added':'Add');b.disabled=have.has(s.id);b.setAttribute('aria-label','Add '+s.name);b.onclick=()=>add(s);li.append(el('span','badge',s.km.toFixed(1)),m,b);ul.append(li)}
+  if(hole(from,from+25).length)ul.prepend(el('li','sm warn',`Not searched yet: km ${gaps()}. “Load the rest” fills this in.`));
   if(!n)ul.append(el('li','sm','Nothing matches from this km. Widen the distance or show closed shops.'));if(more)ul.append(el('li','sm','Showing the next 40. Raise “From km” to see further along.'))}
 const T=[];
 function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol.replaceChildren();T.length=0;let prev=0,refill=0; // a plain break does not count as a refill
@@ -402,6 +416,7 @@ function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeigh
   else mk('text',{x:L+10,y:B/2,'font-size':13},'No elevation in this GPX');
   const step=[1,2,5,10,25,50,100,200,500].find(s=>R.km/s<=W/70)||1000;for(let k=0;k<=R.km;k+=step)mk('text',{x:X(k),y:H-4,'font-size':13,'text-anchor':'middle'},k);
   for(const s of stops)mk('rect',{x:X(s.km)-3,y:4,width:6,height:B-4,fill:'#ffcc00',stroke:'#141414'});
+  if(shops.length)for(const k of missing||[])mk('rect',{x:X(k[0][3]),y:B-5,width:X(k.at(-1)[3])-X(k[0][3]),height:5,fill:'#e0631b'});$('hint2').textContent=shops.length&&missing?' Orange: shops not searched yet.':'';
   if(focus!=null)mk('line',{x1:X(focus),x2:X(focus),y1:0,y2:B,stroke:'#b3201b','stroke-width':2});
   v.onclick=e=>{const b=v.getBoundingClientRect();go(Math.max(0,Math.min(R.km,(e.clientX-b.left-L)/(W-L-8)*R.km)))}}
 /* time graph: km across, clock time up. Light bar: opening hours. Dark part: open while you could be there. */
@@ -418,6 +433,7 @@ function graph(){
   const hs=[1,2,3,4,6,12].find(h=>(t1-t0)/36e5/h<=(B-T)/34)||24,d=new Date(t0);d.setMinutes(0,0,0);let lastDay='';
   for(;+d<=t1;d.setHours(d.getHours()+1)){if(+d<t0||d.getHours()%hs)continue;const y=Y(+d);mk('line',{x1:L,x2:W-Rr,y1:y,y2:y,stroke:'#d9d9d4'});const dn=day(d).slice(0,3);mk('text',{x:L-7,y:y+4,'font-size':13,'text-anchor':'end',fill:'#5c5c5c'},(dn!==lastDay?dn+' ':'')+clock(d));lastDay=dn}
   const step=[5,10,25,50,100,200,500].find(q=>(k1-k0)/q<=(W-L)/72)||1000;for(let k=Math.ceil(k0/step)*step;k<=k1;k+=step){mk('text',{x:X(k),y:B+18,'font-size':13,'text-anchor':'middle'},'km '+k);mk('text',{x:X(k),y:B+35,'font-size':13,'text-anchor':'middle',fill:'#5c5c5c'},dur(ride(k)))}
+  if(shops.length)for(const k of hole(k0,k1)){const a=Math.max(k0,k[0][3]),b=Math.min(k1,k.at(-1)[3]);mk('rect',{x:X(a),y:B-5,width:X(b)-X(a),height:5,fill:'#e0631b'})}
   // the ride: extra points at each stop so its waiting time shows as a step
   const ks=[];for(let i=0;i<=120;i++)ks.push(k0+(k1-k0)*i/120);for(const s of stops)if(s.km>k0&&s.km<k1)ks.push(s.km,s.km+1e-4);ks.sort((a,b)=>a-b);
   const path=j=>ks.map(k=>`${X(k).toFixed(1)},${Y(+eta(k,0,j)).toFixed(1)}`);for(const[j,c]of[[-1,'#1baf7a'],[1,'#eb6834']])mk('polygon',{points:[...path(j),...path(0).reverse()].join(' '),fill:c,'fill-opacity':.5});
@@ -452,7 +468,7 @@ for(const i of['speed','start','cc','watt','kg','down'])$(i).addEventListener('i
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=()=>{list();graph()};
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
 const panel=v=>{$('set').hidden=!v;$('setb').setAttribute('aria-expanded',v);(v?$('setx'):$('setb')).focus()};$('setb').onclick=()=>panel($('set').hidden);$('setx').onclick=()=>panel(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden)panel(false)});
-$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=()=>loading?pause():find();$('sug').onclick=()=>suggest();$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
