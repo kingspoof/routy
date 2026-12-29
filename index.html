@@ -108,7 +108,7 @@ const $=i=>document.getElementById(i);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const KINDS={supermarket:['Supermarket','#0b57a4'],convenience:['Kiosk / convenience','#7a3fa0'],bakery:['Bakery','#a35400'],fuel:['Petrol station','#b3201b'],water:['Drinking water','#00808a']};
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://ovp.dresel.systems/api/interpreter'];
-let R=null,stops=[],shops=[],kinds=new Set(Object.keys(KINDS)),map=null,pins=[],focus=null,uid=1,popup=null,job=0;
+let R=null,stops=[],shops=[],kinds=new Set(Object.keys(KINDS).filter(k=>k!=='water')),map=null,pins=[],focus=null,uid=1,popup=null,job=0;
 
 /* geometry */
 const rad=Math.PI/180;
@@ -264,7 +264,7 @@ function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p',
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
 const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;try{const l=localStorage.getItem('rsp:start');if(l)$('start').value=l}catch(e){}
-for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=true;i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);n.style.cssText='font-weight:600;color:'+KINDS[k][1];l.append(i,n);$('kinds').append(l)}
+for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=kinds.has(k);i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);n.style.cssText='font-weight:600;color:'+KINDS[k][1];l.append(i,n);$('kinds').append(l)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
 for(const i of['speed','start','cc'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i==='start'&&$(i).value)try{localStorage.setItem('rsp:start',$(i).value)}catch(e){}times();save()});
