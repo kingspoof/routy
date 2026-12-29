@@ -23,7 +23,7 @@ header .t{flex:1 1 240px}
 header p{margin:4px 0 0;font-size:15px}
 label.f{display:grid;gap:3px;font-size:14px;font-weight:600}
 label.f input,label.f select{font-size:16px;font-weight:400}
-#speed,#watt,#kg,#fast{width:105px}
+#speed,#watt,#kg,#fast,#down{width:105px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #drop{margin:8vh auto;max-width:620px;padding:56px 24px;border:3px dashed var(--ink);border-radius:12px;text-align:center}
 #drop h2{margin:0 0 8px;font-size:28px}
@@ -77,7 +77,8 @@ ol,ul{list-style:none;margin:0;padding:0}
   <label class="f" for="speed">Flat speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="26"></label>
   <label class="f" for="watt">Uphill, watts<input id="watt" type="number" min="50" max="600" step="5" value="180"></label>
   <label class="f" for="kg">Total weight, kg<input id="kg" type="number" min="40" max="200" step="1" value="90" title="Rider, bike, clothes, bottles and luggage together"></label>
-  <label class="f" for="fast">Earliest, % faster<input id="fast" type="number" min="0" max="50" step="5" value="20" title="Riding time cut by this much gives the earliest arrival. 0 shows one time only."></label>
+  <label class="f" for="down">Downhill max, km/h<input id="down" type="number" min="10" max="80" step="1" value="40" title="Speed rises from your flat speed to this as the descent steepens to 4%. Set it to your flat speed to gain nothing downhill."></label>
+  <label class="f" for="fast">Earliest, % faster<input id="fast" type="number" min="0" max="50" step="5" value="15" title="Riding time cut by this much gives the earliest arrival. 0 shows one time only."></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
   <label class="f" for="cc">Holidays<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
   <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
@@ -144,8 +145,8 @@ function climb(g,W,kg){ // km/h where power balances gravity, rolling (0.005) an
   let lo=0,hi=30;for(let i=0;i<30;i++){const v=(lo+hi)/2;kg*9.81*(g+.005)*v+.5*1.2*.36*v**3>W*.97?hi=v:lo=v}return lo*3.6;
 }
 let hoursAt=null; // riding hours at each 100 m
-function pace(){const f=speed(),W=Math.max(50,+$('watt').value||180),kg=Math.max(40,+$('kg').value||90),memo=new Map();let h=0;hoursAt=[0];
-  R.grade.forEach((g,i)=>{let v=f;if(g>.001){const k=Math.round(g*1000);if(!memo.has(k))memo.set(k,Math.min(f,Math.max(3,climb(k/1000,W,kg))));v=memo.get(k)}h+=(Math.min(R.km,(i+1)*CELL)-i*CELL)/v;hoursAt.push(h)})}
+function pace(){const f=speed(),D=Math.max(f,+$('down').value||f),W=Math.max(50,+$('watt').value||180),kg=Math.max(40,+$('kg').value||90),memo=new Map();let h=0;hoursAt=[0];
+  R.grade.forEach((g,i)=>{let v=f;if(g>.001){const k=Math.round(g*1000);if(!memo.has(k))memo.set(k,Math.min(f,Math.max(3,climb(k/1000,W,kg))));v=memo.get(k)}else v=f+(D-f)*Math.min(1,Math.max(0,-g)/.04);h+=(Math.min(R.km,(i+1)*CELL)-i*CELL)/v;hoursAt.push(h)})}
 const ride=km=>{const i=Math.min(hoursAt.length-2,Math.floor(km/CELL)),a=i*CELL,b=Math.min(R.km,a+CELL),t=b>a?Math.min(1,Math.max(0,(km-a)/(b-a))):1;return hoursAt[i]+t*(hoursAt[i+1]-hoursAt[i])};
 function locate(lon,lat){let best=[1e9];const S=R.S;for(let i=1;i<S.length;i++){const d=segd([lon,lat],S[i-1],S[i]);if(d[0]<best[0])best=[d[0],S[i-1][3]+d[1]*(S[i][3]-S[i-1][3]),d[2]]}return{off:best[0]*1000,km:best[1],side:best[2]}}
 function at(km){const P=R.P;let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][3]<=km?a=m:b=m}const t=P[b][3]>P[a][3]?Math.min(1,Math.max(0,(km-P[a][3])/(P[b][3]-P[a][3]))):0;return[P[a][0]+t*(P[b][0]-P[a][0]),P[a][1]+t*(P[b][1]-P[a][1])]}
@@ -188,10 +189,10 @@ const where=s=>s.off==null?'':s.off<30?'on the route':Math.round(s.off/10)*10+' 
 /* saving */
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
-const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value});
+const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value,down:$('down').value});
 let full=false;
 function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
-function restore(p){for(const i of['speed','watt','kg','fast'])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
+function restore(p){for(const i of['speed','watt','kg','down',...(p.down?['fast']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing;$('find').textContent='Retry missing parts'}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
 function open(name,pts,p){job++;for(const c of live)c.abort();R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;$('find').textContent='Find shops';$('from').value=0;
@@ -292,11 +293,11 @@ function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p',
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
-const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg','fast'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
+const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg','fast','down'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
 for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=kinds.has(k);i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);n.style.cssText='font-weight:600;color:'+KINDS[k][1];l.append(i,n);$('kinds').append(l)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
-for(const i of['speed','start','cc','watt','kg','fast'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
+for(const i of['speed','start','cc','watt','kg','fast','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off'])$(i).oninput=times;for(const i of['from','openonly'])$(i).oninput=list;
 $('find').onclick=find;$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
