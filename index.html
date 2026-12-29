@@ -54,7 +54,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 .sm{font-size:14px;color:var(--mute)}
 .bad{color:var(--red);font-weight:700}.good{color:var(--ok);font-weight:600}.warn{color:#8a4b00;font-weight:600}
 .stop .row label{font-size:14px}.stop .row input{width:84px;margin-left:5px}
-.sug{margin:0 0 10px}.sug label{font-size:15px}.sug input{width:74px}label.pref{flex:1 1 100%;display:grid;gap:3px}.sug label.pref input{width:100%}#sstat:empty{display:none}#sstat{margin-bottom:10px}
+.sug{margin:0 0 10px}.sug label{font-size:15px}.sug input{width:74px}#set{position:fixed;z-index:8;top:0;right:0;bottom:0;width:min(430px,100vw);overflow-y:auto;background:#fff;border-left:2px solid var(--ink);padding:18px 20px 40px}#set h2{margin:0}#set h3{font-size:17px;margin:22px 0 10px}#set .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:end}#set label.f+label.f,#set .chk{margin-top:12px}#set .grid label.f{margin:0}#set .grid input{width:100%}.chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:15px}.chk input{min-height:0;width:20px;height:20px;flex:none}#sstat:empty{display:none}#sstat{margin-bottom:10px}
 .x{border:0;background:none;text-decoration:underline;padding:6px;font-weight:400;font-size:14px}
 .shop{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .shop b{display:block;overflow-wrap:anywhere}
@@ -82,14 +82,8 @@ ol,ul{list-style:none;margin:0;padding:0}
 <header>
   <div class="t"><h1 id="name">Ride stop planner</h1><p id="sum">Load a GPX, pick your shops, print the list.</p></div>
   <label class="f" for="speed">Flat speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="26"></label>
-  <label class="f" for="watt">Uphill, watts<input id="watt" type="number" min="50" max="600" step="5" value="180"></label>
-  <label class="f" for="kg">Total weight, kg<input id="kg" type="number" min="40" max="200" step="1" value="90" title="Rider, bike, clothes, bottles and luggage together"></label>
-  <label class="f" for="down">Downhill max, km/h<input id="down" type="number" min="10" max="80" step="1" value="40" title="Speed rises from your flat speed to this as the descent steepens to 4%. Set it to your flat speed to gain nothing downhill."></label>
-  <label class="f" for="fast"><span>Up to <b id="fastV"></b>% faster</span><input id="fast" type="range" min="0" max="40" value="10"></label>
-  <label class="f" for="slow"><span>Up to <b id="slowV"></b>% slower</span><input id="slow" type="range" min="0" max="40" value="10"></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
-  <label class="f" for="cc">Country<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
-  <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
+  <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="setb" aria-expanded="false" aria-controls="set">Settings</button><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
   <input id="file" type="file" accept=".gpx,.json,application/gpx+xml">
 </header>
 <div id="drop"><h2>Drop your GPX file here</h2><p>or use “Open GPX or plan” above. The file stays on this computer. Only points along the route are sent out, to look up shops.</p></div>
@@ -101,16 +95,34 @@ ol,ul{list-style:none;margin:0;padding:0}
   <div id="right">
     <section><div class="row" style="justify-content:space-between"><h2>Your stops</h2><button id="addb">Add break at km…</button></div>
       <form id="bform" class="row" hidden><label>km <input id="bkm" type="number" min="0" step="0.1" required style="width:100px"></label><label>Name <input id="bname" value="Break" style="width:130px"></label><label>Minutes <input id="bmin" type="number" min="0" value="60" style="width:90px"></label><button class="main">Add</button></form>
-      <div class="row sug"><button id="sug" class="main">Suggest stops</button><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label><label class="pref">Preferred shops, best first <input id="pref"></label></div>
+      <div class="row sug"><button id="sug" class="main">Suggest stops</button></div>
       <ul id="sstat" class="sm"></ul>
       <ol id="stops"></ol></section>
     <section><div class="row" style="justify-content:space-between"><h2>Shops along the route</h2><button id="find" class="main">Find shops</button></div>
       <p id="fstat" class="sm" role="status"></p>
       <div id="filters" class="filters" hidden><div id="kinds"></div>
         <label>From km <input id="from" type="number" min="0" value="0"></label><label>Within <input id="off" type="number" min="50" max="1000" step="50" value="300"> m</label><label><input id="openonly" type="checkbox" checked> Hide closed on arrival</label></div>
+      <p id="ign" class="sm"></p>
       <ul id="shops"></ul></section>
   </div>
 </main>
+<aside id="set" aria-label="Settings" hidden>
+  <div class="row" style="justify-content:space-between"><h2>Settings</h2><button id="setx">Close</button></div>
+  <p class="sm">Changes apply at once and stay in this browser.</p>
+  <h3>Riding</h3><div class="grid">
+  <label class="f" for="watt">Uphill, watts<input id="watt" type="number" min="50" max="600" step="5" value="180"></label>
+  <label class="f" for="kg">Total weight, kg<input id="kg" type="number" min="40" max="200" step="1" value="90" title="Rider, bike, clothes, bottles and luggage together"></label>
+  <label class="f" for="down">Downhill max, km/h<input id="down" type="number" min="10" max="80" step="1" value="40" title="Speed rises from your flat speed to this as the descent steepens to 4%. Set it to your flat speed to gain nothing downhill."></label>
+  <label class="f" for="fast"><span>Up to <b id="fastV"></b>% faster</span><input id="fast" type="range" min="0" max="40" value="10"></label>
+  <label class="f" for="slow"><span>Up to <b id="slowV"></b>% slower</span><input id="slow" type="range" min="0" max="40" value="10"></label>
+  </div>
+  <h3>Suggested stops</h3><div class="row sug"><label>Shop every <input id="shopH" type="number" min="1" max="10" step="0.5" value="3"> h</label><label>Water every <input id="waterH" type="number" min="0.5" max="10" step="0.5" value="1.5"> h</label></div>
+  <h3>Shops by country</h3>
+  <label class="f" for="cc">Country<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
+  <label class="f" for="pref"><span>Preferred shops in <span class="ccn"></span>, best first</span><input id="pref"></label>
+  <label class="chk"><input id="no247" type="checkbox"> <span>Ignore 24/7 petrol stations in <span class="ccn"></span> unless a shop is listed</span></label>
+  <p class="sm">24/7 often means the pumps, not a shop.</p>
+</aside>
 <div id="msg" role="status" hidden></div>
 <div id="sheet"></div>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -187,7 +199,7 @@ function hours(s,when){ // {c:class,t:text,closed}
     const left=nx?(nx-when)/6e4:1e9;return left<60?{c:'warn',t:'Tight: closes '+clock(nx)}:{c:'good',t:nx&&left<1440?'Open until '+clock(nx):'Open'};
   }catch(e){return{c:'warn',t:'Check hours: '+s.oh}}
 }
-const pump=s=>s.kind!=='fuel'||s.sh?'':s.sh===0?' No shop, pumps only.':' Check that it has a shop.',note=s=>pump(s)+(indie(s)?' Independent shop.':'');
+const pump=s=>s.kind!=='fuel'||s.sh?(is247(s)?' 24/7 may only mean the pumps, check the shop hours.':''):s.sh===0?' No shop, pumps only.':' Check that it has a shop.',note=s=>pump(s)+(indie(s)?' Independent shop.':'');
 function check(s,id){ // rough chance the shop is open when you pass: triangle between earliest and latest, peak at planned
   const e=eta(s.km,id),q=hours(s,e);if(s.kind==='water'||!s.oh||/^(Hours|Check)/.test(q.t))return q;
   const a=eta(s.km,id,-1),b=eta(s.km,id,1);if(b-a<6e4)return{...q,ch:q.closed?0:1};
@@ -200,6 +212,13 @@ function check(s,id){ // rough chance the shop is open when you pass: triangle b
 const gmap=s=>{const a=el('a','','Check on Google Maps');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(`${s.name} ${s.addr||''} ${s.lat.toFixed(5)},${s.lon.toFixed(5)}`);a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='font-size:14px;color:var(--blue)';return a};
 const where=s=>s.off==null?'':s.off<30?'on the route':Math.round(s.off/10)*10+' m '+s.side;
 
+/* petrol stations open day and night are often pumps without a shop, so they can be ignored per country */
+const allDay=new Map();
+function is247(s){if(!s.oh||s.kind==='water')return false;if(/^\s*24\/7\s*$/.test(s.oh))return true;if(!allDay.has(s.oh)){let v=false;
+  if(/24:00|00:00/.test(s.oh))try{const a=new Date(2027,1,1),b=new Date(2027,1,8);v=new opening_hours(s.oh,{lat:s.lat,lon:s.lon,address:{country_code:$('cc').value,state:''}}).getOpenIntervals(a,b).filter(i=>!i[2]).reduce((t,i)=>t+(i[1]-i[0]),0)>=(b-a)-36e5}catch(e){}allDay.set(s.oh,v)}return allDay.get(s.oh)}
+const SKIP247={ch:true}; // default per country, off elsewhere
+const ignored=s=>s.kind==='fuel'&&s.sh!==1&&$('no247').checked&&is247(s); // a listed shop keeps it in
+
 /* saving */
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
@@ -207,13 +226,13 @@ const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,c
 let full=false;
 function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
 function restore(p){for(const i of['speed','watt','kg','down',...(p.slow?['fast','slow']:[])])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
-  const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing;$('find').textContent='Retry missing parts'}
+  const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
-function open(name,pts,p){job++;for(const c of live)c.abort();R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
+function open(name,pts,p){halt();loading=again=false;R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;skip.clear();$('sstat').replaceChildren();$('find').textContent='Find shops';$('from').value=0;
   if(!p)try{p=JSON.parse(localStorage.getItem(keyOf(name)))}catch(e){}
-  if(p)restore(p);$('drop').hidden=true;$('app').hidden=false;$('save').disabled=$('print').disabled=false;$('find').disabled=false;
-  $('fstat').textContent=shops.length?shops.length+' places loaded.'+(missing?' Parts of the route are still missing.':''):'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
-  pace();size();initMap();render();save()}
+  if(p)restore(p);$('drop').hidden=true;$('app').hidden=false;$('save').disabled=$('print').disabled=false;
+  $('fstat').textContent=shops.length?shops.length+' places loaded.':'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
+  pace();size();initMap();render();save();if(missing)find()}
 async function load(f){if(!f)return;try{const t=await f.text();if(/\.json$/i.test(f.name)){const p=JSON.parse(t);if(!p.pts||!p.name)throw Error('This is not a plan saved by this page.');open(p.name,p.pts,p)}else open(f.name.replace(/\.gpx$/i,''),parse(t))}catch(e){say(e instanceof SyntaxError?'This is not a readable plan file.':e.message)}}
 let mt;function say(t,undo){const m=$('msg');m.replaceChildren(el('span','',t));if(undo){const b=el('button','','Undo');b.onclick=()=>{undo();m.hidden=true};m.append(b)}m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,8000)}
 
@@ -244,7 +263,7 @@ function theme(){ // auto: dark once most of the route in view is ridden in the 
   if(want===dark)return;dark=want;map.setStyle('https://tiles.openfreemap.org/styles/'+(dark?'fiord':'liberty'),{diff:false})}
 function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${span(s.km)}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));if(note(s))d.append(el('span','sm',note(s).trim()));d.append(gmap(s));
   const b=el('button','main','Add stop');b.onclick=()=>{add(s);popup.remove()};d.append(b);popup=new maplibregl.Popup({maxWidth:'280px'}).setLngLat([s.lon,s.lat]).setDOMContent(d).addTo(map)}
-const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o)};
+const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o&&!ignored(s))};
 const fc=()=>({type:'FeatureCollection',features:visible().flatMap(s=>{let o=1;if(s.kind!=='water'){const q=check(s);if(q.closed&&$('openonly').checked)return[];if(s.sh===0||q.ch==null)o=.35} // unknown hours and pumps without a shop are faded
   return[{type:'Feature',properties:{id:s.id,c:KINDS[s.kind][dark?2:1],o},geometry:{type:'Point',coordinates:[s.lon,s.lat]}}]})});
 function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));map?.jumpTo({center:at(km),zoom:z});profile();graph();list()}
@@ -252,32 +271,43 @@ function go(km,z=12){focus=km;$('from').value=Math.max(0,Math.floor(km));map?.ju
 /* shops */
 function kindOf(t){if(t.amenity==='drinking_water')return'water';if(t.amenity==='fuel')return'fuel';return t.shop==='kiosk'?'convenience':t.shop}
 const live=new Set();
-async function ask(url,q){const c=new AbortController(),t=setTimeout(()=>c.abort(),95000);live.add(c);
-  try{const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw Error(r.status);const j=JSON.parse(await r.text());if(!Array.isArray(j.elements)||/error/i.test(j.remark||''))throw Error('busy');return j.elements}finally{clearTimeout(t);live.delete(c)}}
+async function ask(url,q){const c=new AbortController(),t=setTimeout(()=>{c.slow=true;c.abort()},45000);live.add(c);
+  try{const r=await fetch(url,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});if(!r.ok)throw Error(r.status);const j=JSON.parse(await r.text());if(/timed out/i.test(j.remark||'')){c.slow=true;throw Error('slow')}if(!Array.isArray(j.elements)||/error/i.test(j.remark||''))throw Error('busy');return j.elements}catch(e){e=Error(c.slow?'slow':'busy');throw e}finally{clearTimeout(t);live.delete(c)}}
 let missing=null; // parts of the route still to look up
-function parts(){const line=simplify(R.P,.08),out=[];let c=[line[0]];for(let i=1;i<line.length;i++){c.push(line[i]);if(line[i][3]-c[0][3]>50||c.length>150){out.push(c);c=[line[i]]}}if(c.length>1)out.push(c);return out}
+function parts(){const line=simplify(R.P,.08),out=[];let c=[line[0]];for(let i=1;i<line.length;i++){c.push(line[i]);if(line[i][3]-c[0][3]>25||c.length>80){out.push(c);c=[line[i]]}}if(c.length>1)out.push(c);return out}
 let ccSet=false; // true once the country is chosen by hand or known for this route
 async function country(me){const p=R.P[R.P.length>>1];try{const e=await ask(SERVERS[0],`[out:json][timeout:20];is_in(${p[1].toFixed(4)},${p[0].toFixed(4)})->.a;rel(pivot.a)[admin_level=2][boundary=administrative];out tags;`);if(me!==job||ccSet)return;const c=e.map(x=>(x.tags?.['ISO3166-1:alpha2']||x.tags?.['ISO3166-1']||'').toLowerCase()).find(c=>[...$('cc').options].some(o=>o.value===c));if(c){$('cc').value=c;ccSet=true;times();save()}}catch(e){}}
-async function find(){ // main server first; the backups join after 8 s if parts are still open. One request at a time per server
-  const me=++job,all=missing||parts(),queue=[...all],busy=new Set(),got=new Map((missing?shops:[]).map(s=>[s.id,s])),GIVEUP=300000;let last=Date.now(),t0=last;$('find').disabled=true;
+const rest=SERVERS.map(()=>({until:0,n:0})); // when each server may be asked again; waits grow while it is busy
+const nap=ms=>new Promise(r=>setTimeout(r,ms)),kms=k=>Math.max(0,k.at(-1)[3]-k[0][3]);
+let loading=false,again=false; // again: redo the suggestions once every part is in
+const gaps=()=>{const o=[];for(const k of[...missing].sort((a,b)=>a[0][3]-b[0][3])){const a=Math.round(k[0][3]),b=Math.round(k.at(-1)[3]);if(o.length&&a<=o.at(-1)[1])o.at(-1)[1]=b;else o.push([a,b])}return o.map(x=>x.join('\u2013')).join(', ')};
+function idle(){loading=false;$('find').textContent=missing?'Continue':'Find shops';$('fstat').textContent=missing?`${shops.length} places so far. Still missing: km ${gaps()}.`:shops.length+' places found.'}
+function halt(){job++;for(const c of live)c.abort()}
+/* One small part of the route at a time per server. Each part is saved when it arrives, so a reload carries on from there.
+   The backup servers join after 8 s. A busy server gets a break of 15 s, then 30 s, up to 5 min. */
+async function find(){
+  if(loading){halt();idle();save();return}
+  const me=++job,queue=missing?[...missing]:parts(),busy=new Set(),got=new Map((missing?shops:[]).map(s=>[s.id,s]));loading=true;$('find').textContent='Pause';
+  const open=()=>[...busy,...queue],total=R.km,sync=()=>{missing=open();if(!missing.length)missing=null};sync();save();
   if(!ccSet)country(me);
-  const open=()=>[...busy,...queue],stat=()=>{$('fstat').textContent=`${all.length-open().length} of ${all.length} parts of the route done, ${got.size} places so far (${Math.round((Date.now()-t0)/1000)} s). If the free servers are busy this can take a few minutes. You only need to do it once per route.`};
+  const stat=()=>{const left=open().reduce((a,k)=>a+kms(k),0),w=Math.ceil((Math.min(...rest.map(x=>x.until))-Date.now())/1000);
+    $('fstat').textContent=`${Math.round(Math.max(0,total-left))} of ${Math.round(total)} km loaded, ${got.size} places so far.`+(!busy.size&&w>0?` The free servers are busy, next try in ${w} s.`:'')+' You can keep planning. If you close the page, it carries on when you open it again.'};
   stat();const tick=setInterval(()=>me===job?stat():clearInterval(tick),1000);
-  await Promise.all(SERVERS.map(async(url,n)=>{if(n)for(let i=0;i<8&&open().length;i++)await new Promise(r=>setTimeout(r,1000));while(me===job&&open().length&&Date.now()-last<GIVEUP){
-    const k=queue.shift()||[...busy][0];busy.add(k);
-    const a='(around:1100,'+k.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(',')+')';let els=null;
-    try{els=await ask(url,`[out:json][timeout:90];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water)$"]${a};);out tags center;`)}catch(e){}
-    if(me!==job)return;
-    if(!open().includes(k))continue; // another server was faster
-    if(!els){if(busy.delete(k))queue.unshift(k);await new Promise(r=>setTimeout(r,10000));continue}
-    last=Date.now();busy.delete(k);await new Promise(r=>setTimeout(r,1000));if(me!==job)return;const q=queue.indexOf(k);if(q>=0)queue.splice(q,1);
-    for(const e of els){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,id=e.type[0]+e.id;if(lat==null||got.has(id)||t.access==='private')continue;
-      const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]||l.off>1000)continue;
-      got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
-    missing=open();if(!missing.length)missing=null;shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save();if(!missing)for(const c of live)c.abort()}}));
-  clearInterval(tick);if(me!==job)return;missing=open().sort((a,b)=>a[0][3]-b[0][3]);if(!missing.length)missing=null;save();
-  $('find').disabled=false;$('find').textContent=missing?'Retry missing parts':'Find shops';
-  $('fstat').textContent=got.size+' places found.'+(missing?' No answer for km '+missing.map(k=>Math.round(k[0][3])+'–'+Math.round(k.at(-1)[3])).join(', ')+'. Try again later; what was found is kept.':'')}
+  await Promise.all(SERVERS.map(async(url,n)=>{const z=rest[n];if(n)for(let i=0;i<8&&open().length&&me===job;i++)await nap(1000);
+    while(me===job&&open().length){
+      if(!queue.length||z.until>Date.now()){await nap(500);continue}
+      const k=queue.shift();busy.add(k);z.until=Date.now()+3000;
+      const a='(around:1100,'+k.map(p=>p[1].toFixed(5)+','+p[0].toFixed(5)).join(',')+')';let els=null,why='';
+      try{els=await ask(url,`[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water)$"]${a};);out tags center;`)}catch(e){why=e.message}
+      if(me!==job)return;busy.delete(k);
+      if(!els){z.until=Date.now()+Math.min(300,15*2**z.n++)*1000;
+        if(why==='slow'&&kms(k)>8&&k.length>2){const m=k.length>>1;queue.unshift(k.slice(0,m+1),k.slice(m))}else queue.unshift(k);sync();continue}
+      z.n=0;z.until=Date.now()+1500;
+      for(const e of els){const t=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon,id=e.type[0]+e.id;if(lat==null||got.has(id)||t.access==='private')continue;
+        const kind=kindOf(t),l=locate(lon,lat);if(!KINDS[kind]||l.off>1000)continue;
+        got.set(id,{id,kind,...(kind==='fuel'?{sh:t.shop==='no'||t.automated==='yes'?0:t.shop?1:undefined}:{}),name:t.name||t.brand||KINDS[kind][0],br:[t.brand,t.operator].filter(Boolean).join(' '),wd:!!t['brand:wikidata'],oh:t.opening_hours||'',addr:[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(' '),t['addr:city']].filter(Boolean).join(', '),lat,lon,...l})}
+      sync();shops=[...got.values()].sort((a,b)=>a.km-b.km);times();save()}}));
+  clearInterval(tick);if(me!==job)return;idle();save();if(again){again=false;if(shops.length)suggest()}}
 const stopOf=s=>({id:uid++,sid:s.id,kind:s.kind,sh:s.sh,br:s.br,wd:s.wd,name:s.name,oh:s.oh,addr:s.addr,lat:s.lat,lon:s.lon,km:s.km,off:s.off,side:s.side,min:s.kind==='water'?5:15,buy:''});
 function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops.');skip.delete(s.id);stops.push(stopOf(s));render();save()}
 
@@ -294,7 +324,7 @@ const petrol=s=>(s.kind==='fuel'&&s.sh!==0&&chain(s))||(s.kind==='convenience'&&
 const chain=s=>!!s.wd||CHAIN.test(words(s))||(s.kind==='fuel'&&/ (star|jet|hem|total|bp) /.test(words(s)));
 const indie=s=>s.sid||s.id?s.kind!=='water'&&s.wd===false&&!chain(s):false;
 let prefFor=null;
-function prefs(){const c=$('cc').value;if(c===prefFor)return;prefFor=c;let v=null;try{v=localStorage.getItem('rsp:pref:'+c)}catch(e){}$('pref').value=v??PREF[c]??''}
+function prefs(){const c=$('cc').value;if(c===prefFor)return;prefFor=c;let v=null;try{v=localStorage.getItem('rsp:pref:'+c)}catch(e){}$('pref').value=v??PREF[c]??'';let w=null;try{w=localStorage.getItem('rsp:no247:'+c)}catch(e){}$('no247').checked=w!=null?w==='1':!!SKIP247[c];for(const e of document.querySelectorAll('.ccn'))e.textContent=$('cc').selectedOptions[0].textContent}
 function bonus(s){ // up to 1 h of timing for the top favourite, 9 min less per place. Longest match wins, so "Coop Pronto" is not "Coop"
   const list=$('pref').value.split(/[,;\n]/).map(plain).filter(Boolean);let i=-1;
   if(s.kind!=='fuel'||s.sh===1){const w=words(s);list.forEach((p,k)=>{if(w.includes(' '+p+' ')&&(i<0||p.length>list[i].length))i=k})}
@@ -319,10 +349,9 @@ function fill(every,counts,pool,gap,avoid,notes){
     if(best){note(best.h);stops.push({...stopOf(best.s),sug:true});last=best.h;continue}
     const to=next!=null?Math.min(next,last+every*2):Math.min(end,last+every*2);from??=last;last=to;if(last>=end-1e-6){note(end);return}}}
 const kmAt=h=>{let a=0,b=R.km;for(let i=0;i<40;i++){const m=(a+b)/2;ride(m)<h?a=m:b=m}return a};
-async function suggest(){
-  if(!shops.length||missing){$('sug').disabled=true;const at=R;await find();$('sug').disabled=false;if(at!==R)return}
-  if(!shops.length)return say('No shops loaded yet. Try “Find shops” again.');
-  const before=stops.map(s=>({...s})),off=Math.min(1000,+$('off').value||300),near=shops.filter(s=>s.off<=off),food=near.filter(s=>s.kind!=='water'&&kinds.has(s.kind)),water=near.filter(s=>s.kind==='water');
+function suggest(){
+  if(!shops.length||missing){again=true;if(!loading)find();if(!shops.length)return say('Loading shops first. The suggestions follow once the route is loaded.')}
+  const before=stops.map(s=>({...s})),off=Math.min(1000,+$('off').value||300),near=shops.filter(s=>s.off<=off&&!ignored(s)),food=near.filter(s=>s.kind!=='water'&&kinds.has(s.kind)),water=near.filter(s=>s.kind==='water');
   const sh=Math.max(1,+$('shopH').value||3),wh=Math.max(.5,+$('waterH').value||1.5),avoid=new Set();let notes=[];
   stops=stops.filter(s=>!s.sug);
   for(let i=0;i<4;i++){notes=[];fill(sh,isFood,food,h=>dur(h)+' without a shop that looks open',avoid,notes);const n2=[];
@@ -330,11 +359,11 @@ async function suggest(){
     const shut=stops.filter(s=>s.sug&&s.kind!=='water'&&check(s,s.id).closed); // the extra stops shift arrival times
     if(!shut.length)break;for(const s of shut)avoid.add(s.sid);stops=stops.filter(s=>!shut.includes(s)&&!(s.sug&&i<3))}
   const n=stops.filter(s=>s.sug);focus=null;render();save();
-  $('sstat').replaceChildren(...[`${n.filter(isFood).length} shops and ${n.filter(s=>s.kind==='water').length} fountains suggested. Remove or edit any of them.`,...notes,...(missing?['Part of the route has no shop data yet.']:[])].map(t=>el('li','',t)));
+  $('sstat').replaceChildren(...[`${n.filter(isFood).length} shops and ${n.filter(s=>s.kind==='water').length} fountains suggested. Remove or edit any of them.`,...notes,...(missing?[`No shop data yet for km ${gaps()}. The suggestions update once it is loaded.`]:[])].map(t=>el('li','',t)));
   say('Stops suggested.',()=>{stops=before;$('sstat').replaceChildren();render();save()})}
 
 /* drawing */
-function list(){
+function list(){const ig=shops.filter(ignored).length;$('ign').textContent=ig?`${ig} petrol stations open 24/7 without a listed shop are ignored (see Settings).`:'';
   $('filters').hidden=!shops.length;const ul=$('shops');ul.replaceChildren();if(!shops.length)return;
   const from=+$('from').value||0,only=$('openonly').checked,have=new Set(stops.map(s=>s.sid));let n=0,more=false;
   for(const s of visible()){if(s.km<from)continue;const h=check(s);if(only&&h.closed)continue;if(n===40){more=true;break}n++;
@@ -414,7 +443,8 @@ addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('
 for(const i of['speed','start','cc','watt','kg','down'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off','openonly'])$(i).oninput=times;$('from').oninput=()=>{list();graph()};
 let sl;for(const i of['fast','slow'])$(i).oninput=()=>{labels();clearTimeout(sl);sl=setTimeout(()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()},120)};labels();
-$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
+const panel=v=>{$('set').hidden=!v;$('setb').setAttribute('aria-expanded',v);(v?$('setx'):$('setb')).focus()};$('setb').onclick=()=>panel($('set').hidden);$('setx').onclick=()=>panel(false);addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('set').hidden)panel(false)});
+$('vmap').onclick=()=>view(false);$('vgraph').onclick=()=>view(true);$('zoom').onchange=graph;$('theme').onchange=theme;$('find').onclick=find;$('sug').onclick=suggest;$('pref').oninput=()=>{try{localStorage.setItem('rsp:pref:'+$('cc').value,$('pref').value)}catch(e){}};$('no247').onchange=()=>{try{localStorage.setItem('rsp:no247:'+$('cc').value,$('no247').checked?'1':'0')}catch(e){}times()};prefs();try{const o=localStorage.getItem('rsp:pref');if(o!=null){if(localStorage.getItem('rsp:pref:ch')==null)localStorage.setItem('rsp:pref:ch',o);localStorage.removeItem('rsp:pref')}}catch(e){}for(const i of['shopH','waterH']){try{const l=localStorage.getItem('rsp:'+i);if(l!=null)$(i).value=l}catch(e){}$(i).oninput=()=>{try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}}}$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
 $('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
