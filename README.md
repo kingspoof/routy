@@ -2,7 +2,7 @@
 
 A one-file page to plan shop stops along a GPX route. No build, no server: open `index.html` in a browser.
 
-1. Open a GPX, set speed and start time.
+1. Open a GPX, set flat speed, uphill watts, total weight and start time. Uphill speed comes from watts, gradient and weight; descents gain no time.
 2. "Find shops" looks up supermarkets, kiosks, bakeries, petrol stations and drinking water within 1 km.
 3. Add stops, note what to buy, print the list.
 

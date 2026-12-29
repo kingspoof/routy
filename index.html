@@ -23,7 +23,7 @@ header .t{flex:1 1 240px}
 header p{margin:4px 0 0;font-size:15px}
 label.f{display:grid;gap:3px;font-size:14px;font-weight:600}
 label.f input,label.f select{font-size:16px;font-weight:400}
-#speed{width:90px}
+#speed,#watt,#kg{width:105px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #drop{margin:8vh auto;max-width:620px;padding:56px 24px;border:3px dashed var(--ink);border-radius:12px;text-align:center}
 #drop h2{margin:0 0 8px;font-size:28px}
@@ -74,7 +74,9 @@ ol,ul{list-style:none;margin:0;padding:0}
 <body>
 <header>
   <div class="t"><h1 id="name">Ride stop planner</h1><p id="sum">Load a GPX, pick your shops, print the list.</p></div>
-  <label class="f" for="speed">Moving speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="25"></label>
+  <label class="f" for="speed">Flat speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="26"></label>
+  <label class="f" for="watt">Uphill, watts<input id="watt" type="number" min="50" max="600" step="5" value="180"></label>
+  <label class="f" for="kg">Total weight, kg<input id="kg" type="number" min="40" max="200" step="1" value="85" title="Rider, bike, clothes, bottles and luggage together"></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
   <label class="f" for="cc">Holidays<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
   <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
@@ -124,11 +126,26 @@ function simplify(pts,tol){
     if(mi&&(m>tol||b-a>2000)){keep[mi]=1;st.push([a,mi],[mi,b])}}
   return pts.filter((_,i)=>keep[i]);
 }
-function build(name,pts){ // pts: [lon,lat,ele|null]
-  let km=0,up=0,ref=null;const P=pts.map((p,i)=>{if(i)km+=dist(pts[i-1],p);return[p[0],p[1],p[2],km]});
+function build(name,pts){ // pts: [lon,lat,ele|null,km?]. Saved routes carry km, so a reload gives the same distances
+  let km=0,up=0,ref=null;const raw=pts.map((p,i)=>{if(i)km+=dist(pts[i-1],p);if(p[3]!=null)km=p[3];return[p[0],p[1],p[2],km]});
+  const S=simplify(raw,.01),keep=new Set(S);let last=-1;const P=raw.filter(p=>{const k=keep.has(p)||p[3]-last>=.1;if(k)last=p[3];return k});
   for(const p of P)if(p[2]!=null){if(ref==null)ref=p[2];if(p[2]>ref+4){up+=p[2]-ref;ref=p[2]}else if(p[2]<ref-4)ref=p[2]}
-  return{name,P,S:simplify(P,.01),km,up:ref==null?null:up};
+  return{name,P,S,km,up:ref==null?null:up,grade:grades(P,km)};
 }
+const CELL=.1; // km
+function grades(P,km){ // gradient per 100 m, from elevation averaged over 300 m so GPS noise is not climbing
+  const E=P.filter(p=>p[2]!=null),n=Math.ceil(km/CELL);if(E.length<2)return new Float32Array(n);
+  const e=[];for(let i=0,j=0;i<=n;i++){const k=Math.min(km,i*CELL);while(j<E.length-2&&E[j+1][3]<k)j++;const a=E[j],b=E[j+1],t=b[3]>a[3]?Math.max(0,Math.min(1,(k-a[3])/(b[3]-a[3]))):0;e.push(a[2]+t*(b[2]-a[2]))}
+  const m=e.map((_,i)=>{const w=e.slice(Math.max(0,i-1),i+2);return w.reduce((a,b)=>a+b)/w.length});
+  return Float32Array.from({length:n},(_,i)=>(m[i+1]-m[i])/(CELL*1000));
+}
+function climb(g,W,kg){ // km/h where power balances gravity, rolling (0.005) and air (CdA 0.36), 3% drivetrain loss
+  let lo=0,hi=30;for(let i=0;i<30;i++){const v=(lo+hi)/2;kg*9.81*(g+.005)*v+.5*1.2*.36*v**3>W*.97?hi=v:lo=v}return lo*3.6;
+}
+let hoursAt=null; // riding hours at each 100 m
+function pace(){const f=speed(),W=Math.max(50,+$('watt').value||180),kg=Math.max(40,+$('kg').value||85),memo=new Map();let h=0;hoursAt=[0];
+  R.grade.forEach((g,i)=>{let v=f;if(g>.001){const k=Math.round(g*1000);if(!memo.has(k))memo.set(k,Math.min(f,Math.max(3,climb(k/1000,W,kg))));v=memo.get(k)}h+=(Math.min(R.km,(i+1)*CELL)-i*CELL)/v;hoursAt.push(h)})}
+const ride=km=>{const i=Math.min(hoursAt.length-2,Math.floor(km/CELL)),a=i*CELL,b=Math.min(R.km,a+CELL),t=b>a?Math.min(1,Math.max(0,(km-a)/(b-a))):1;return hoursAt[i]+t*(hoursAt[i+1]-hoursAt[i])};
 function locate(lon,lat){let best=[1e9];const S=R.S;for(let i=1;i<S.length;i++){const d=segd([lon,lat],S[i-1],S[i]);if(d[0]<best[0])best=[d[0],S[i-1][3]+d[1]*(S[i][3]-S[i-1][3]),d[2]]}return{off:best[0]*1000,km:best[1],side:best[2]}}
 function at(km){const P=R.P;let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m][3]<=km?a=m:b=m}const t=P[b][3]>P[a][3]?Math.min(1,Math.max(0,(km-P[a][3])/(P[b][3]-P[a][3]))):0;return[P[a][0]+t*(P[b][0]-P[a][0]),P[a][1]+t*(P[b][1]-P[a][1])]}
 function parse(txt){
@@ -139,8 +156,8 @@ function parse(txt){
 }
 
 /* time */
-const speed=()=>Math.max(1,+$('speed').value||25),start=()=>{const d=new Date($('start').value);return isNaN(d)?new Date():d};
-const eta=(km,id)=>new Date(start().getTime()+km/speed()*36e5+stops.reduce((s,x)=>s+(x.id!==id&&(x.km<km||(x.km===km&&id&&x.id<id))?x.min*6e4:0),0));
+const speed=()=>Math.max(1,+$('speed').value||26),start=()=>{const d=new Date($('start').value);return isNaN(d)?new Date():d};
+const eta=(km,id)=>new Date(start().getTime()+ride(Math.min(km,R.km))*36e5+stops.reduce((s,x)=>s+(x.id!==id&&(x.km<km||(x.km===km&&id&&x.id<id))?x.min*6e4:0),0));
 const two=n=>String(n).padStart(2,'0'),clock=d=>two(d.getHours())+':'+two(d.getMinutes()),day=d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+clock(d);
 const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+two(m%60)};
 const ohc=new Map();
@@ -158,18 +175,19 @@ const gmap=s=>{const a=el('a','','Check on Google Maps');a.href='https://www.goo
 const where=s=>s.off==null?'':s.off<30?'on the route':Math.round(s.off/10)*10+' m '+s.side;
 
 /* saving */
+const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
-const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing});
+const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value});
 let full=false;
-function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:R.S.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2]])}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
-function restore(p){if(p.speed)$('speed').value=p.speed;if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
+function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
+function restore(p){for(const i of['speed','watt','kg'])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing;$('find').textContent='Retry missing parts'}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
 function open(name,pts,p){job++;for(const c of live)c.abort();R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;$('find').textContent='Find shops';$('from').value=0;
   if(!p)try{p=JSON.parse(localStorage.getItem(keyOf(name)))}catch(e){}
   if(p)restore(p);$('drop').hidden=true;$('app').hidden=false;$('save').disabled=$('print').disabled=false;$('find').disabled=false;
   $('fstat').textContent=shops.length?shops.length+' places loaded.'+(missing?' Parts of the route are still missing.':''):'Looks up supermarkets, bakeries, petrol stations and water within 1 km, from OpenStreetMap.';
-  size();initMap();render();save()}
+  pace();size();initMap();render();save()}
 async function load(f){if(!f)return;try{const t=await f.text();if(/\.json$/i.test(f.name)){const p=JSON.parse(t);if(!p.pts||!p.name)throw Error('This is not a plan saved by this page.');open(p.name,p.pts,p)}else open(f.name.replace(/\.gpx$/i,''),parse(t))}catch(e){say(e instanceof SyntaxError?'This is not a readable plan file.':e.message)}}
 let mt;function say(t,undo){const m=$('msg');m.replaceChildren(el('span','',t));if(undo){const b=el('button','','Undo');b.onclick=()=>{undo();m.hidden=true};m.append(b)}m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,8000)}
 
@@ -235,7 +253,7 @@ const T=[];
 function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol.replaceChildren();T.length=0;let prev=0,refill=0; // a plain break does not count as a refill
   const isRefill=s=>s.sid||s.buy.trim();
   if(!stops.length)ol.append(el('li','sm','No stops yet. Find shops below, then add the ones you want.'));
-  const gap=(a,b)=>{const from=refill,g=el('li','gap');ol.append(g);T.push(()=>{const h=(b-from)/speed();g.textContent=`${Math.round(b-a)} km, ${dur((b-a)/speed())} riding`+(h>3?`. ${dur(h)} since your last refill, too long.`:h>2?`. ${dur(h)} since your last refill, near your limit.`:'');g.className='gap'+(h>3?' bad':h>2?' warn':'')})};
+  const gap=(a,b)=>{const from=refill,g=el('li','gap');ol.append(g);T.push(()=>{const h=ride(b)-ride(from);g.textContent=`${Math.round(b-a)} km, ${dur(ride(b)-ride(a))} riding`+(h>3?`. ${dur(h)} since your last refill, too long.`:h>2?`. ${dur(h)} since your last refill, near your limit.`:'');g.className='gap'+(h>3?' bad':h>2?' warn':'')})};
   for(const s of stops){gap(prev,s.km);prev=s.km;if(isRefill(s))refill=s.km;const li=el('li','stop'),top=el('div','top'),e=el('span','eta'),h=el('span'),nm=el('span','nm',s.name),bd=el('button','badge','km '+s.km.toFixed(1));bd.style.minHeight=0;bd.onclick=()=>go(s.km,14);top.append(bd,nm,e);
     const info=el('div','sm');info.append([where(s),s.addr].filter(Boolean).join(', ')+' ',h);const ta=el('textarea');ta.placeholder='What to buy';ta.setAttribute('aria-label','What to buy at '+s.name);ta.value=s.buy;ta.oninput=()=>{s.buy=ta.value;save()};ta.onchange=()=>{if(!s.sid)render()};
     const r=el('div','row'),num=(txt,v,fn,ev,st)=>{const l=el('label','',txt),i=el('input');i.type='number';i.min=0;i.step=st;i.value=v;i[ev]=()=>{if(i.value!=='')fn(Math.max(0,+i.value))};l.append(i);return l};
@@ -245,8 +263,8 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
   if(stops.length)gap(prev,R.km);
   for(const p of pins)p.remove();pins=map?stops.map((s,i)=>{const m=el('div','pin',String(i+1));m.title=s.name;return new maplibregl.Marker({element:m,anchor:'bottom'}).setLngLat(s.lat!=null?[s.lon,s.lat]:at(s.km)).addTo(map)}):[];
   times()}
-function times(){if(!R)return;for(const f of T)f();const end=eta(R.km+1e-6),st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
-  $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${day(end)}, ${dur(R.km/speed()+st)} in total, ${dur(st)} stopped.`;
+function times(){if(!R)return;pace();for(const f of T)f();const end=eta(R.km+1e-6),st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
+  $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${day(end)}, ${dur(ride(R.km)+st)} in total, ${dur(st)} stopped. ${(R.km/ride(R.km)).toFixed(1)} km/h average while riding${R.up==null?', climbs not counted because this GPX has no elevation':''}.`;
   map?.getSource('s')?.setData(fc());profile();list()}
 function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const N='http://www.w3.org/2000/svg',mk=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
   v.replaceChildren();v.setAttribute('viewBox',`0 0 ${W} ${H}`);const L=44,B=H-20,X=k=>L+k/R.km*(W-L-8),E=R.P.filter(p=>p[2]!=null);
@@ -257,22 +275,22 @@ function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeigh
   for(const s of stops)mk('rect',{x:X(s.km)-3,y:4,width:6,height:B-4,fill:'#ffcc00',stroke:'#141414'});
   if(focus!=null)mk('line',{x1:X(focus),x2:X(focus),y1:0,y2:B,stroke:'#b3201b','stroke-width':2});
   v.onclick=e=>{const b=v.getBoundingClientRect();go(Math.max(0,Math.min(R.km,(e.clientX-b.left-L)/(W-L-8)*R.km)))}}
-function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km at ${speed()} km/h. Start ${day(start())}, finish ${day(eta(R.km+1e-6))}.`));
+function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${day(eta(R.km+1e-6))}.`));
   const t=el('table'),h=el('thead'),hr=el('tr');for(const x of['km','Arrive','Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
   for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?hours(s,w):null;g.append(el('b','',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q?.t,s.min+' min'].filter(Boolean).join(', ')));r.append(el('td','k',Math.round(s.km)),el('td','',day(w)),g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
-const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;try{const l=localStorage.getItem('rsp:start');if(l)$('start').value=l}catch(e){}
+const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
 for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=kinds.has(k);i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);n.style.cssText='font-weight:600;color:'+KINDS[k][1];l.append(i,n);$('kinds').append(l)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
-for(const i of['speed','start','cc'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i==='start'&&$(i).value)try{localStorage.setItem('rsp:start',$(i).value)}catch(e){}times();save()});
+for(const i of['speed','start','cc','watt','kg'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off'])$(i).oninput=times;for(const i of['from','openonly'])$(i).oninput=list;
 $('find').onclick=find;$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
 $('print').onclick=()=>{if(!stops.length)return say('Add a stop first.');sheet();print()};addEventListener('beforeprint',()=>R&&sheet());
-$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:R.S.map(p=>[p[0],p[1],p[2]])})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('save').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...plan(),pts:slim()})],{type:'application/json'}));a.download=R.name+' plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 new ResizeObserver(()=>{size();profile()}).observe($('prof'));addEventListener('resize',size);size();
 try{const l=JSON.parse(localStorage.getItem('rsp:last'));if(l)open(l.name,l.pts)}catch(e){}
 }
