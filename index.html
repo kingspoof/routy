@@ -23,7 +23,7 @@ header .t{flex:1 1 240px}
 header p{margin:4px 0 0;font-size:15px}
 label.f{display:grid;gap:3px;font-size:14px;font-weight:600}
 label.f input,label.f select{font-size:16px;font-weight:400}
-#speed,#watt,#kg{width:105px}
+#speed,#watt,#kg,#fast{width:105px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 #drop{margin:8vh auto;max-width:620px;padding:56px 24px;border:3px dashed var(--ink);border-radius:12px;text-align:center}
 #drop h2{margin:0 0 8px;font-size:28px}
@@ -67,7 +67,7 @@ ol,ul{list-style:none;margin:0;padding:0}
  #sheet table{width:100%;border-collapse:collapse}#sheet thead{display:table-header-group}
  #sheet th{text-align:left;border-bottom:2px solid #000;padding:3pt 6pt 3pt 0}
  #sheet td{vertical-align:top;border-bottom:1px solid #999;padding:5pt 6pt 5pt 0}
- #sheet tr{break-inside:avoid}#sheet .k{font-size:15pt;font-weight:700;white-space:nowrap}#sheet .b{white-space:pre-wrap;font-weight:700}
+ #sheet tr{break-inside:avoid}#sheet .k{font-size:15pt;font-weight:700;white-space:nowrap}#sheet .t{white-space:nowrap}#sheet .b{white-space:pre-wrap;font-weight:700}
 }
 </style>
 </head>
@@ -77,6 +77,7 @@ ol,ul{list-style:none;margin:0;padding:0}
   <label class="f" for="speed">Flat speed, km/h<input id="speed" type="number" min="5" max="60" step="0.5" value="26"></label>
   <label class="f" for="watt">Uphill, watts<input id="watt" type="number" min="50" max="600" step="5" value="180"></label>
   <label class="f" for="kg">Total weight, kg<input id="kg" type="number" min="40" max="200" step="1" value="90" title="Rider, bike, clothes, bottles and luggage together"></label>
+  <label class="f" for="fast">Earliest, % faster<input id="fast" type="number" min="0" max="50" step="5" value="20" title="Riding time cut by this much gives the earliest arrival. 0 shows one time only."></label>
   <label class="f" for="start">Start<input id="start" type="datetime-local"></label>
   <label class="f" for="cc">Holidays<select id="cc"><option value="de">Germany</option><option value="ch">Switzerland</option><option value="at">Austria</option><option value="fr">France</option><option value="it">Italy</option></select></label>
   <div class="row"><label class="btn" for="file">Open GPX or plan</label><button id="save" disabled>Save plan</button><button id="print" class="main" disabled>Print list</button></div>
@@ -86,7 +87,7 @@ ol,ul{list-style:none;margin:0;padding:0}
 <main id="app" hidden>
   <div id="left">
     <div id="map"></div>
-    <div id="prof"><p id="hint">Click the profile to jump to a km. Grey: you pass at night (20:00–07:00) or on a Sunday.</p><svg id="svg" role="img" aria-label="Elevation profile"></svg></div>
+    <div id="prof"><p id="hint">Click the profile to jump to a km. Grey: by your planned time it is night (20:00–07:00) or Sunday.</p><svg id="svg" role="img" aria-label="Elevation profile"></svg></div>
   </div>
   <div id="right">
     <section><div class="row" style="justify-content:space-between"><h2>Your stops</h2><button id="addb">Add break at km…</button></div>
@@ -157,8 +158,11 @@ function parse(txt){
 
 /* time */
 const speed=()=>Math.max(1,+$('speed').value||26),start=()=>{const d=new Date($('start').value);return isNaN(d)?new Date():d};
-const eta=(km,id)=>new Date(start().getTime()+ride(Math.min(km,R.km))*36e5+stops.reduce((s,x)=>s+(x.id!==id&&(x.km<km||(x.km===km&&id&&x.id<id))?x.min*6e4:0),0));
+const fast=()=>Math.min(50,Math.max(0,+$('fast').value||0))/100;
+const eta=(km,id,early)=>new Date(start().getTime()+ride(Math.min(km,R.km))*(early?1-fast():1)*36e5+stops.reduce((s,x)=>s+(x.id!==id&&(x.km<km||(x.km===km&&id&&x.id<id))?x.min*6e4:0),0));
 const two=n=>String(n).padStart(2,'0'),clock=d=>two(d.getHours())+':'+two(d.getMinutes()),day=d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+clock(d);
+// "Sat 19:40–22:10", or one time when the earliest is switched off
+const span=(km,id)=>{const a=eta(km,id,true),b=eta(km,id);return day(a)===day(b)?day(b):a.toDateString()===b.toDateString()?day(a)+'–'+clock(b):day(a)+' – '+day(b)};
 const dur=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h '+two(m%60)};
 const ohc=new Map();
 function hours(s,when){ // {c:class,t:text,closed}
@@ -171,16 +175,23 @@ function hours(s,when){ // {c:class,t:text,closed}
     const left=nx?(nx-when)/6e4:1e9;return left<60?{c:'warn',t:'Tight: closes '+clock(nx)}:{c:'good',t:nx&&left<1440?'Open until '+clock(nx):'Open'};
   }catch(e){return{c:'warn',t:'Check hours: '+s.oh}}
 }
+function check(s,id){ // worst case over the whole window between earliest and planned arrival
+  const a=eta(s.km,id,true),b=eta(s.km,id),late=hours(s,b);if(b-a<6e4||late.c==='sm'||!s.oh)return late;const early=hours(s,a);
+  if(early.closed&&late.closed)return{c:'bad',t:'Closed at both times'+late.t.replace('Closed on arrival',''),closed:true};
+  if(early.closed)return{c:'bad',t:'Closed at your earliest time'+early.t.replace('Closed on arrival',''),closed:true};
+  if(late.closed)return{c:'bad',t:'Closed at your planned time'+late.t.replace('Closed on arrival',''),closed:true};
+  try{const o=ohc.get($('cc').value+s.oh),iv=o.getOpenIntervals(a,b);if(iv.length>1)return{c:'bad',t:`Closed ${clock(iv[0][1])}–${clock(iv[1][0])}, between your two times`,closed:true}}catch(e){}
+  return early.c==='warn'&&late.c!=='warn'?early:late}
 const gmap=s=>{const a=el('a','','Check on Google Maps');a.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(`${s.name} ${s.addr||''} ${s.lat.toFixed(5)},${s.lon.toFixed(5)}`);a.target='_blank';a.rel='noopener noreferrer';a.style.cssText='font-size:14px;color:var(--blue)';return a};
 const where=s=>s.off==null?'':s.off<30?'on the route':Math.round(s.off/10)*10+' m '+s.side;
 
 /* saving */
 const slim=()=>R.P.map(p=>[+p[0].toFixed(5),+p[1].toFixed(5),p[2],+p[3].toFixed(4)]);
 const keyOf=n=>'rsp:plan:'+n;
-const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value});
+const plan=()=>({v:1,name:R.name,speed:$('speed').value,start:$('start').value,cc:$('cc').value,ccSet,len:R.km,stops,shops,missing,watt:$('watt').value,kg:$('kg').value,fast:$('fast').value});
 let full=false;
 function save(){if(!R)return;try{localStorage.setItem(keyOf(R.name),JSON.stringify(plan()));localStorage.setItem('rsp:last',JSON.stringify({name:R.name,pts:slim()}));full=false}catch(e){if(!full)say('This browser could not remember the plan. Use “Save plan” to keep a file.');full=true}}
-function restore(p){for(const i of['speed','watt','kg'])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
+function restore(p){for(const i of['speed','watt','kg','fast'])if(p[i])$(i).value=p[i];if(p.start)$('start').value=p.start;if(p.cc&&p.ccSet){$('cc').value=p.cc;ccSet=true}
   const moved=Math.abs((p.len||0)-R.km)>.5;stops=(p.stops||[]).map(s=>({...s,id:uid++}));shops=p.shops||[];if(!moved&&p.missing?.length){missing=p.missing;$('find').textContent='Retry missing parts'}
   if(moved){for(const s of stops)if(s.lat!=null)Object.assign(s,locate(s.lon,s.lat));shops=shops.map(s=>({...s,...locate(s.lon,s.lat)})).filter(s=>s.off<=1000)}}
 function open(name,pts,p){job++;for(const c of live)c.abort();R=build(name,pts);stops=[];shops=[];focus=null;missing=null;ccSet=false;$('find').textContent='Find shops';$('from').value=0;
@@ -204,7 +215,7 @@ function initMap(){
     map.on('mouseenter','s',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','s',()=>map.getCanvas().style.cursor='');
     map.on('click','s',e=>{const s=shops.find(x=>x.id===e.features[0].properties.id);if(s)pop(s)})});
 }
-function pop(s){popup?.remove();const d=el('div','pop'),h=hours(s,eta(s.km));d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${day(eta(s.km))}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));d.append(gmap(s));
+function pop(s){popup?.remove();const d=el('div','pop'),h=check(s);d.append(el('b','',s.name),el('span','',`km ${s.km.toFixed(1)}, ${where(s)}, arrive ${span(s.km)}`),el('span',h.c,h.t));if(s.oh)d.append(el('span','sm',s.oh));d.append(gmap(s));
   const b=el('button','main','Add stop');b.onclick=()=>{add(s);popup.remove()};d.append(b);popup=new maplibregl.Popup({maxWidth:'280px'}).setLngLat([s.lon,s.lat]).setDOMContent(d).addTo(map)}
 const visible=()=>{const o=Math.min(1000,+$('off').value||300);return shops.filter(s=>kinds.has(s.kind)&&s.off<=o)};
 const fc=()=>({type:'FeatureCollection',features:visible().map(s=>({type:'Feature',properties:{id:s.id,c:KINDS[s.kind][1]},geometry:{type:'Point',coordinates:[s.lon,s.lat]}}))});
@@ -245,8 +256,8 @@ function add(s){if(stops.some(x=>x.sid===s.id))return say('Already in your stops
 function list(){
   $('filters').hidden=!shops.length;const ul=$('shops');ul.replaceChildren();if(!shops.length)return;
   const from=+$('from').value||0,only=$('openonly').checked,have=new Set(stops.map(s=>s.sid));let n=0,more=false;
-  for(const s of visible()){if(s.km<from)continue;const w=eta(s.km),h=hours(s,w);if(only&&h.closed)continue;if(n===40){more=true;break}n++;
-    const li=el('li','shop'),m=el('div'),nm=el('b','',s.name);nm.style.color=KINDS[s.kind][1];m.append(nm,el('span','sm',`${KINDS[s.kind][0]}, ${where(s)}, ${day(w)}. `),el('span','sm '+h.c,h.t));m.style.cursor='pointer';m.onclick=()=>{map?.jumpTo({center:[s.lon,s.lat],zoom:14});if(map)pop(s)};
+  for(const s of visible()){if(s.km<from)continue;const h=check(s);if(only&&h.closed)continue;if(n===40){more=true;break}n++;
+    const li=el('li','shop'),m=el('div'),nm=el('b','',s.name);nm.style.color=KINDS[s.kind][1];m.append(nm,el('span','sm',`${KINDS[s.kind][0]}, ${where(s)}, ${span(s.km)}. `),el('span','sm '+h.c,h.t));m.style.cursor='pointer';m.onclick=()=>{map?.jumpTo({center:[s.lon,s.lat],zoom:14});if(map)pop(s)};
     const b=el('button','',have.has(s.id)?'Added':'Add');b.disabled=have.has(s.id);b.setAttribute('aria-label','Add '+s.name);b.onclick=()=>add(s);li.append(el('span','badge',s.km.toFixed(1)),m,b);ul.append(li)}
   if(!n)ul.append(el('li','sm','Nothing matches from this km. Widen the distance or show closed shops.'));if(more)ul.append(el('li','sm','Showing the next 40. Raise “From km” to see further along.'))}
 const T=[];
@@ -259,12 +270,12 @@ function render(){stops.sort((a,b)=>a.km-b.km||a.id-b.id);const ol=$('stops');ol
     const r=el('div','row'),num=(txt,v,fn,ev,st)=>{const l=el('label','',txt),i=el('input');i.type='number';i.min=0;i.step=st;i.value=v;i[ev]=()=>{if(i.value!=='')fn(Math.max(0,+i.value))};l.append(i);return l};
     const x=el('button','x','Remove');x.onclick=()=>{stops=stops.filter(q=>q!==s);render();save();say('Stop removed.',()=>{stops.push(s);render();save()})};
     r.append(num('Stop, min',s.min,v=>{s.min=v;times();save()},'oninput',5),num('km',+s.km.toFixed(1),v=>{s.km=Math.min(v,R.km);render();save()},'onchange',.1));if(s.sid)r.append(gmap(s));r.append(x);li.append(top,info,ta,r);ol.append(li);
-    T.push(()=>{const w=eta(s.km,s.id);e.textContent=day(w);if(s.sid){const q=hours(s,w);h.textContent=q.t;h.className=q.c}})}
+    T.push(()=>{e.textContent=span(s.km,s.id);if(s.sid){const q=check(s,s.id);h.textContent=q.t;h.className=q.c}})}
   if(stops.length)gap(prev,R.km);
   for(const p of pins)p.remove();pins=map?stops.map((s,i)=>{const m=el('div','pin',String(i+1));m.title=s.name;return new maplibregl.Marker({element:m,anchor:'bottom'}).setLngLat(s.lat!=null?[s.lon,s.lat]:at(s.km)).addTo(map)}):[];
   times()}
-function times(){if(!R)return;pace();for(const f of T)f();const end=eta(R.km+1e-6),st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
-  $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${day(end)}, ${dur(ride(R.km)+st)} in total, ${dur(st)} stopped. ${(R.km/ride(R.km)).toFixed(1)} km/h average while riding${R.up==null?', climbs not counted because this GPX has no elevation':''}.`;
+function times(){if(!R)return;pace();for(const f of T)f();const st=stops.reduce((a,s)=>a+s.min/60,0);$('name').textContent=R.name;
+  $('sum').textContent=`${R.km.toFixed(0)} km${R.up==null?'':', '+Math.round(R.up)+' m climbing'}. Finish ${span(R.km+1e-6)}, ${dur(ride(R.km)+st)} in total, ${dur(st)} stopped. ${(R.km/ride(R.km)).toFixed(1)} km/h average while riding${R.up==null?', climbs not counted because this GPX has no elevation':''}.`;
   map?.getSource('s')?.setData(fc());profile();list()}
 function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeight;if(!W||!H)return;const N='http://www.w3.org/2000/svg',mk=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;v.append(e);return e};
   v.replaceChildren();v.setAttribute('viewBox',`0 0 ${W} ${H}`);const L=44,B=H-20,X=k=>L+k/R.km*(W-L-8),E=R.P.filter(p=>p[2]!=null);
@@ -275,17 +286,17 @@ function profile(){if(!R)return;const v=$('svg'),W=v.clientWidth,H=v.clientHeigh
   for(const s of stops)mk('rect',{x:X(s.km)-3,y:4,width:6,height:B-4,fill:'#ffcc00',stroke:'#141414'});
   if(focus!=null)mk('line',{x1:X(focus),x2:X(focus),y1:0,y2:B,stroke:'#b3201b','stroke-width':2});
   v.onclick=e=>{const b=v.getBoundingClientRect();go(Math.max(0,Math.min(R.km,(e.clientX-b.left-L)/(W-L-8)*R.km)))}}
-function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${day(eta(R.km+1e-6))}.`));
-  const t=el('table'),h=el('thead'),hr=el('tr');for(const x of['km','Arrive','Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
-  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?hours(s,w):null;g.append(el('b','',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q?.t,s.min+' min'].filter(Boolean).join(', ')));r.append(el('td','k',Math.round(s.km)),el('td','',day(w)),g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
+function sheet(){const o=$('sheet');o.replaceChildren(el('h1','',R.name),el('p','',`${R.km.toFixed(0)} km, ${(R.km/ride(R.km)).toFixed(1)} km/h riding average. Start ${day(start())}, finish ${span(R.km+1e-6)}.`));
+  const t=el('table'),h=el('thead'),hr=el('tr');const two2=fast()>0;for(const x of['km',...(two2?['Earliest','Planned']:['Arrive']),'Go to','Buy'])hr.append(el('th','',x));h.append(hr);const b=el('tbody');
+  for(const s of stops){const w=eta(s.km,s.id),r=el('tr'),g=el('td'),q=s.sid?check(s,s.id):null;g.append(el('b','',s.name),el('div','',[where(s),s.addr].filter(Boolean).join(', ')),el('div','',[q?.t,s.min+' min'].filter(Boolean).join(', ')));r.append(el('td','k',Math.round(s.km)),...(two2?[el('td','t',day(eta(s.km,s.id,true)))]:[]),el('td','t',day(w)),g,el('td','b',s.buy));b.append(r)}t.append(h,b);o.append(t)}
 
 /* events */
 function size(){document.documentElement.style.setProperty('--h',document.querySelector('header').offsetHeight+'px')}
-const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
+const d0=new Date(Date.now()+864e5);$('start').value=`${d0.getFullYear()}-${two(d0.getMonth()+1)}-${two(d0.getDate())}T09:00`;for(const i of['start','speed','watt','kg','fast'])try{const l=localStorage.getItem('rsp:'+i);if(l)$(i).value=l}catch(e){}
 for(const k in KINDS){const l=el('label'),i=el('input');i.type='checkbox';i.checked=kinds.has(k);i.id='k-'+k;i.onchange=()=>{i.checked?kinds.add(k):kinds.delete(k);times()};const n=el('span','',KINDS[k][0]);n.style.cssText='font-weight:600;color:'+KINDS[k][1];l.append(i,n);$('kinds').append(l)}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
 addEventListener('dragover',e=>{e.preventDefault();document.body.classList.add('over')});addEventListener('dragleave',()=>document.body.classList.remove('over'));addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('over');load(e.dataTransfer.files[0])});
-for(const i of['speed','start','cc','watt','kg'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
+for(const i of['speed','start','cc','watt','kg','fast'])$(i).addEventListener('input',()=>{if(i==='cc')ccSet=true;if(i!=='cc'&&$(i).value)try{localStorage.setItem('rsp:'+i,$(i).value)}catch(e){}times();save()});
 for(const i of['off'])$(i).oninput=times;for(const i of['from','openonly'])$(i).oninput=list;
 $('find').onclick=find;$('addb').onclick=()=>{$('bform').hidden=!$('bform').hidden;if(focus!=null)$('bkm').value=focus.toFixed(1);if(!$('bform').hidden)$('bkm').focus()};
 $('bform').onsubmit=e=>{e.preventDefault();stops.push({id:uid++,name:$('bname').value||'Break',km:Math.min(R.km,+$('bkm').value),min:+$('bmin').value||0,buy:''});e.target.hidden=true;render();save()};
