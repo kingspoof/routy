@@ -7,6 +7,7 @@ export const app = {
   stops: [],
   shops: [], // every place found, sorted by km
   kinds: new Set(Object.keys(KINDS).filter((k) => k !== 'water')), // kinds ticked in the shop list
+  machines: true, // drinks machines shown on the map
   removedPlaces: new Set(), // ids you removed, so they are not suggested again
   nextId: 1, // for stops
   countryKnown: false, // true once the country is chosen by hand or known for this route

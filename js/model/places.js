@@ -8,6 +8,7 @@ import { app } from '../state.js';
 export function kindOf(t) {
   if (t.amenity === 'drinking_water') return 'water';
   if (t.amenity === 'fuel') return 'fuel';
+  if (t.amenity === 'vending_machine') return 'machine';
   if (t.landuse === 'cemetery' || t.amenity === 'grave_yard') return 'grave';
   if (t.man_made === 'water_tap') return 'tap';
   return t.shop === 'kiosk' ? 'convenience' : t.shop;
@@ -26,7 +27,8 @@ export const isPetrolShop = (s) =>
   (s.kind === 'convenience' && new RegExp(` (${PETROL_BRANDS}) `).test(searchText(s)));
 export const isChain = (s) =>
   !!s.wd || CHAIN.test(searchText(s)) || (s.kind === 'fuel' && / (star|jet|hem|total|bp) /.test(searchText(s)));
-const isIndependent = (s) => (s.sid || s.id ? s.kind !== 'water' && s.wd === false && !isChain(s) : false);
+const isIndependent = (s) =>
+  s.sid || s.id ? s.kind !== 'water' && s.kind !== 'machine' && s.wd === false && !isChain(s) : false;
 const pumpNote = (s) =>
   s.kind !== 'fuel'
     ? ''
@@ -49,6 +51,14 @@ export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && settings.igno
 export const visibleShops = () => {
   return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= settings.within && !isIgnored(s));
 };
+/* Drinks machines within 1 km, whatever distance is set for shops: they are for emergencies */
+export const visibleMachines = () =>
+  app.machines ? app.shops.filter((s) => s.kind === 'machine' && s.off <= 1000) : [];
+export function machinePayment(t) {
+  const has = (k) => ['yes', 'only'].includes(t['payment:' + k]);
+  if (['cards', 'credit_cards', 'debit_cards', 'girocard', 'contactless'].some(has)) return 'Takes cards.';
+  return has('cash') || has('coins') ? 'Cash only, as far as known.' : 'Payment unknown, have coins ready.';
+}
 /* A place the route passes more than once is listed once per pass. The closest pass keeps the plain id,
    the others get the km added, such as "n123@180". */
 export const atEachPass = (place, max) =>

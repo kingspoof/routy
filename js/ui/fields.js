@@ -60,6 +60,11 @@ function setUpShopFilters() {
     l.append(i, dt, n);
     $('kinds').append(l);
   }
+  $('machines').checked = app.machines;
+  $('machines').onchange = () => {
+    app.machines = $('machines').checked;
+    update();
+  };
   for (const i of ['off', 'openonly']) $(i).oninput = update;
   $('from').oninput = renderShops;
 }
