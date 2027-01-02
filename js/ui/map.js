@@ -1,11 +1,11 @@
 /* The map: route, shops, popup, and dark style at night. */
 import { addStop } from '../actions/add-stop.js';
-import { KINDS } from '../config.js';
+import { KINDS, MACHINE_COLOURS } from '../config.js';
 import { $, el } from '../dom.js';
 import { RAD } from '../model/geometry.js';
 import { openChance } from '../model/hours.js';
 import { isNightAt, nights } from '../model/night.js';
-import { offRouteText, placeNote, visibleShops } from '../model/places.js';
+import { offRouteText, placeNote, visibleMachines, visibleShops } from '../model/places.js';
 import { nearestOnRoute, positionAt } from '../model/route.js';
 import { arrivalText } from '../model/timing.js';
 import { app } from '../state.js';
@@ -49,6 +49,16 @@ export const shopPoints = () => ({
     ];
   }),
 });
+export const machinePoints = () => ({
+  type: 'FeatureCollection',
+  features: visibleMachines()
+    .filter((s) => !($('openonly').checked && openChance(s).closed))
+    .map((s) => ({
+      type: 'Feature',
+      properties: { id: s.id },
+      geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
+    })),
+});
 export function initMap() {
   const b = app.route.S.reduce(
     (b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])],
@@ -83,6 +93,7 @@ export function initMap() {
     map.addSource('r', { type: 'geojson', data: routeLine() });
     map.addSource('n', { type: 'geojson', data: nightLine() });
     map.addSource('s', { type: 'geojson', data: shopPoints() });
+    map.addSource('m', { type: 'geojson', data: machinePoints() });
     const ln = (id, source, c, w) =>
       map.addLayer({
         id,
@@ -108,12 +119,29 @@ export function initMap() {
         'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 8, 0, 12, 2],
       },
     });
+    // a ring, so a machine never looks like a shop
+    map.addLayer({
+      id: 'm',
+      type: 'circle',
+      source: 'm',
+      paint: {
+        'circle-color': dark ? '#000' : '#fff',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 13, 7],
+        'circle-stroke-color': MACHINE_COLOURS[dark ? 1 : 0],
+        'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 6, 1.5, 13, 4],
+      },
+    });
     updateTheme();
   });
-  map.on('mouseenter', 's', () => (map.getCanvas().style.cursor = 'pointer'));
-  map.on('mouseleave', 's', () => (map.getCanvas().style.cursor = ''));
-  map.on('click', 's', (e) => {
-    const s = app.shops.find((x) => x.id === e.features[0].properties.id);
+  const places = ['m', 's'];
+  for (const l of places) {
+    map.on('mouseenter', l, () => (map.getCanvas().style.cursor = 'pointer'));
+    map.on('mouseleave', l, () => (map.getCanvas().style.cursor = ''));
+  }
+  const placesAt = (e) => (map.getLayer('m') ? map.queryRenderedFeatures(e.point, { layers: places }) : []);
+  map.on('click', (e) => {
+    const f = placesAt(e)[0], // the topmost one
+      s = f && app.shops.find((x) => x.id === f.properties.id);
     if (s) showPopup(s);
   });
   map.on('moveend', updateTheme);
@@ -136,7 +164,7 @@ export function initMap() {
     setCursor(null);
   });
   map.on('click', (e) => {
-    if (map.getLayer('s') && map.queryRenderedFeatures(e.point, { layers: ['s'] }).length) return;
+    if (placesAt(e).length) return;
     const k = near(e);
     if (k != null) goTo(k, 0);
   });
@@ -173,13 +201,21 @@ export function showPopup(s) {
   );
   if (s.oh) d.append(el('span', 'sm', s.oh));
   if (placeNote(s)) d.append(el('span', 'sm', placeNote(s).trim()));
-  const b = el('button', 'main', 'Add stop'),
-    bar = el('div', 'row');
-  b.onclick = () => {
-    addStop(s);
-    popup.remove();
-  };
-  bar.append(b, mapsLink(s));
+  const bar = el('div', 'row');
+  if (s.kind === 'machine')
+    d.append(
+      el('span', 'warn', 'Emergency only: it may be empty, broken or locked in at night.'),
+      el('span', 'sm', s.pay || ''),
+    );
+  else {
+    const b = el('button', 'main', 'Add stop');
+    b.onclick = () => {
+      addStop(s);
+      popup.remove();
+    };
+    bar.append(b);
+  }
+  bar.append(mapsLink(s));
   d.append(bar);
   popup = new maplibregl.Popup({ maxWidth: '320px', anchor: 'bottom', offset: 8 })
     .setLngLat([s.lon, s.lat])
