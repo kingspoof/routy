@@ -7,7 +7,7 @@ import { findNights, nights } from '../model/night.js';
 import { amountAdded, emptyZones, simulateSupply, suggestCarbs, supplies } from '../model/supplies.js';
 import { arrival, arrivalRange, detourKm, flatSpeed, rideHours, slowerBy, updatePace } from '../model/timing.js';
 import { app } from '../state.js';
-import { map, nightLine, routeLine, shopPoints, updateTheme } from './map.js';
+import { machinePoints, map, nightLine, routeLine, shopPoints, updateTheme } from './map.js';
 import { drawProfile } from './profile.js';
 import { renderShops } from './shop-list.js';
 import { updaters } from './stop-list.js';
@@ -87,6 +87,7 @@ export function update() {
     map.getSource('r').setData(routeLine());
     map.getSource('n').setData(nightLine());
     map.getSource('s').setData(shopPoints());
+    map.getSource('m').setData(machinePoints());
     updateTheme();
   }
   drawCharts();

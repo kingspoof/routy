@@ -8,6 +8,8 @@ A page to plan shop stops along a GPX route. No build step. To run it on your co
 
 Under the elevation profile, two strips show the carbs and water you carry. Set what you start with and how much you eat and drink per hour; time at stops counts too. The page suggests how many carbs to buy at each shop: enough to reach the next shop you can rely on (likely open, not maybe just pumps) at the slower end of your range, up to the most you can carry. Shops and fountains fill your bottles. Suggested amounts are blue; type your own to replace one, clear it to go back. Where it still doesn't last, the stop list offers an extra stop if it knows one. Red marks where you run out, the dashed line is the slower end of your range, and the stop list says how much you are short.
 
+Drinks machines within 1 km of the route show as pink rings on the map, for emergencies only. They are never suggested, listed or counted as a stop, because a machine can be empty or broken. OpenStreetMap knows only some of them. Plans searched before machines were added need "Find shops" once more.
+
 The map turns dark where you ride after sunset, and shops closed on arrival are hidden. Unknown hours are faded.
 
 Map, time graph, elevation profile, stops and shops share one screen, made for laptops and larger. The time graph shows clock time against distance: your ride as a band, shop opening hours as bars. Point at a km in the graph, the profile, the map or a list to see it in the others; click to move the map and the shop list there. Drag the bar under the charts to change their height.

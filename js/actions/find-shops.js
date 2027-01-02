@@ -4,7 +4,7 @@ import { BACKUP_KINDS, KINDS, SERVERS } from '../config.js';
 import { $ } from '../dom.js';
 import { hooks } from '../hooks.js';
 import { partLength, routeParts, unsearchedText } from '../model/coverage.js';
-import { countListed, kindOf } from '../model/places.js';
+import { countListed, kindOf, machinePayment } from '../model/places.js';
 import { nearestOnRoute } from '../model/route.js';
 import { app } from '../state.js';
 import { save } from '../storage/save.js';
@@ -112,7 +112,7 @@ export async function findShops(only) {
             url,
             k.far
               ? `[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"][opening_hours]${a};nwr[amenity=fuel][opening_hours]${a};);out tags center;`
-              : `[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water|grave_yard)$"]${a};wr[landuse=cemetery]${a};node[man_made=water_tap]${a};);out tags center;`,
+              : `[out:json][timeout:40];(nwr[shop~"^(supermarket|convenience|kiosk|bakery)$"]${a};nwr[amenity~"^(fuel|drinking_water|grave_yard)$"]${a};wr[landuse=cemetery]${a};node[man_made=water_tap]${a};nwr[amenity=vending_machine][vending~"(^|;) *(drinks|water)"]${a};);out tags center;`,
           );
         } catch (e) {
           why = e.message;
@@ -140,12 +140,13 @@ export async function findShops(only) {
           if (lat == null || got.has(id) || t.access === 'private') continue;
           const kind = kindOf(t),
             l = nearestOnRoute(lon, lat);
-          if ((!KINDS[kind] && !BACKUP_KINDS[kind]) || l.off > (k.far || 1000)) continue;
+          if ((!KINDS[kind] && !BACKUP_KINDS[kind] && kind !== 'machine') || l.off > (k.far || 1000)) continue;
           got.set(id, {
             id,
             kind,
             ...(kind === 'fuel' ? { sh: t.shop === 'no' || t.automated === 'yes' ? 0 : t.shop ? 1 : undefined } : {}),
-            name: t.name || t.brand || BACKUP_KINDS[kind] || KINDS[kind][0],
+            name: t.name || t.brand || (kind === 'machine' ? 'Drinks machine' : BACKUP_KINDS[kind] || KINDS[kind][0]),
+            ...(kind === 'machine' ? { pay: machinePayment(t) } : {}),
             ...(kind === 'tap' ? { nd: t.drinking_water === 'no' } : {}),
             br: [t.brand, t.operator].filter(Boolean).join(' '),
             wd: !!t['brand:wikidata'],

@@ -8,6 +8,8 @@ export const KINDS = {
   water: ['Drinking water', '#00808a', '#5fdce6'],
 };
 export const BACKUP_KINDS = { grave: 'Cemetery', tap: 'Water tap' }; // only used as a last-resort backup for a fountain, not listed
+// drinks machines: only shown on the map, never suggested, listed or counted on as a stop
+export const MACHINE_COLOURS = ['#d6006c', '#ff7ab8'];
 export const SERVERS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
