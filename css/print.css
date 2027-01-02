@@ -1,0 +1,88 @@
+#sheet {
+  display: none;
+}
+@media (max-width: 900px) {
+  #app,
+  #top {
+    display: block;
+    height: auto;
+  }
+  #grip {
+    display: none;
+  }
+  #left {
+    border: 0;
+    height: 85vh;
+  }
+  #fin {
+    flex-wrap: wrap;
+  }
+  #mapbox {
+    height: 46vh;
+  }
+}
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  body > * {
+    display: none !important;
+  }
+  body > #sheet {
+    display: block !important;
+  }
+  #sheet {
+    font-size: 11pt;
+    color: #000;
+  }
+  #sheet h1 {
+    font-size: 16pt;
+  }
+  #sheet p {
+    margin: 2pt 0 8pt;
+  }
+  #sheet table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  #sheet thead {
+    display: table-header-group;
+  }
+  #sheet th {
+    text-align: left;
+    font-size: 10pt;
+    font-weight: 500;
+    border-bottom: 1.5pt solid #000;
+    padding: 3pt 8pt 3pt 0;
+  }
+  #sheet td {
+    vertical-align: top;
+    border-bottom: 0.6pt solid #888;
+    padding: 5pt 12pt 5pt 0;
+  }
+  #sheet tr {
+    break-inside: avoid;
+  }
+  #sheet .k {
+    font-size: 19pt;
+    line-height: 1;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  #sheet .t {
+    white-space: nowrap;
+  }
+  #sheet .p {
+    font-size: 13pt;
+    font-weight: 700;
+  }
+  #sheet .n {
+    font-size: 13pt;
+  }
+  #sheet .b {
+    white-space: pre-wrap;
+    font-size: 13pt;
+    font-weight: 700;
+    width: 32%;
+  }
+}

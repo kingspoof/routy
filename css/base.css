@@ -1,0 +1,132 @@
+:root {
+  color-scheme: light;
+  --ink: #1f2328;
+  --mute: #656b73;
+  --line: #e1e3e6;
+  --plot: #f7f8f9;
+  --grid: #e6e8eb;
+  --accent: #2c62b8;
+  --stop: #5a3ec8;
+  --water: #007f8c;
+  --carb: #8a5a24;
+  --open: #2f6fd0;
+  --fast: #2fae7b;
+  --slow: #f0803c;
+  --night: #dde2ee;
+  --sunday: #c9a227;
+  --hill: #a4aab2;
+  --red: #c62840;
+  --ok: #23803f;
+  --warn: #a35200;
+  --todo: #e0631b;
+  --f: 'Roboto Variable', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: var(--ink);
+  font: 14px/1.4 var(--f);
+  font-variant-numeric: tabular-nums;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+.btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+button:hover,
+.btn:hover {
+  background: #edf2fb;
+}
+button.main {
+  background: var(--accent);
+  color: #fff;
+}
+button.main:hover {
+  background: #224f97;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: none;
+}
+button.main:disabled {
+  background: var(--accent);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+input,
+select,
+textarea {
+  border: 1px solid #c6cad0;
+  border-radius: 4px;
+  padding: 3px 7px;
+  background: #fff;
+  min-height: 30px;
+}
+input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: none;
+  min-height: 20px;
+  width: 74px;
+  accent-color: var(--accent);
+}
+input[type='checkbox'] {
+  min-height: 0;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--accent);
+}
+a {
+  color: var(--accent);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.sm {
+  font-size: 13px;
+  color: var(--mute);
+}
+.bad {
+  color: var(--red);
+  font-weight: 500;
+}
+.good {
+  color: var(--ok);
+  font-weight: 500;
+}
+.warn {
+  color: var(--warn);
+  font-weight: 500;
+}
