@@ -1,7 +1,8 @@
 /* What kind of place something is, and whether you can rely on it. */
+import { settings } from '../settings.js';
 import { CHAIN, KINDS, PETROL_BRANDS } from '../config.js';
-import { $ } from '../dom.js';
 import { is247, openChance } from './hours.js';
+import { passesOnRoute } from './route.js';
 import { app } from '../state.js';
 
 export function kindOf(t) {
@@ -46,10 +47,9 @@ export const offRouteText = (s) =>
       ? 'on the route'
       : (s.off < 995 ? Math.round(s.off / 10) * 10 + ' m ' : (s.off / 1000).toFixed(1) + ' km ') + s.side;
 export const stopClass = (s) => (s.kind === 'water' ? 'water' : s.sid ? '' : 'brk');
-export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && $('no247').checked && is247(s); // a listed shop keeps it in
+export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && settings.ignore247 && is247(s); // a listed shop keeps it in
 export const visibleShops = () => {
-  const o = Math.min(1000, +$('off').value || 300);
-  return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= o && !isIgnored(s));
+  return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= settings.within && !isIgnored(s));
 };
 /* Drinks machines within 1 km, whatever distance is set for shops: they are for emergencies */
 export const visibleMachines = () =>
@@ -59,7 +59,26 @@ export function machinePayment(t) {
   if (['cards', 'credit_cards', 'debit_cards', 'girocard', 'contactless'].some(has)) return 'Takes cards.';
   return has('cash') || has('coins') ? 'Cash only, as far as known.' : 'Payment unknown, have coins ready.';
 }
-export const countListed = (a) => a.filter((s) => KINDS[s.kind]).length;
+/* A place the route passes more than once is listed once per pass. The closest pass keeps the plain id,
+   the others get the km added, such as "n123@180". */
+export const atEachPass = (place, max) =>
+  passesOnRoute(place.lon, place.lat, max).map((pass, i) => ({
+    ...place,
+    ...pass,
+    id: i ? `${place.id}@${Math.round(pass.km)}` : place.id,
+  }));
+const isRepeat = (s) => String(s.id).includes('@');
+/* Places from a plan saved before repeats were listed, or from a route that has changed since (max set). */
+export function addPasses(places, max) {
+  const known = new Set(places.map((s) => s.id));
+  return places
+    .flatMap((s) => {
+      if (max) return isRepeat(s) ? [] : atEachPass(s, max);
+      return isRepeat(s) ? [s] : [s, ...atEachPass(s, Math.max(1000, s.off)).filter((q) => !known.has(q.id))];
+    })
+    .sort((a, b) => a.km - b.km);
+}
+export const countListed = (a) => a.filter((s) => KINDS[s.kind] && !isRepeat(s)).length;
 export const isRefill = (s) => !!(s.sid || s.buy.trim() || s.carb || s.water);
 export const isFood = (s) => isRefill(s) && s.kind !== 'water';
 export const isClosed = (s) => s.sh === 0 || (s.kind !== 'water' && !!openChance(s, s.sid ? s.id : undefined).closed);
@@ -68,3 +87,22 @@ export const isReliable = (s) =>
   sellsFood(s) &&
   openChance(s, s.sid ? s.id : undefined).ch >= 0.8 &&
   (s.kind !== 'fuel' || s.sh === 1 || (isChain(s) && !is247(s))); // a shop to rely on
+
+export const stopFromPlace = (s) => ({
+  id: app.nextId++,
+  sid: s.id,
+  kind: s.kind,
+  sh: s.sh,
+  br: s.br,
+  wd: s.wd,
+  name: s.name,
+  oh: s.oh,
+  addr: s.addr,
+  lat: s.lat,
+  lon: s.lon,
+  km: s.km,
+  off: s.off,
+  side: s.side,
+  min: s.kind === 'water' ? 5 : 15,
+  buy: '',
+});

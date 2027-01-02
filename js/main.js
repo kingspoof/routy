@@ -7,6 +7,7 @@ import { db, dbList } from './storage/database.js';
 import { readLastOldPlan, readOldPlan, rememberedVersion } from './storage/local.js';
 import { inTurn, newestFirst, openRoute, openVersion } from './storage/versions.js';
 import { setUpButtons } from './ui/buttons.js';
+import { connectSettings } from './ui/connect-settings.js';
 import { setUpFields } from './ui/fields.js';
 import { centreMap } from './ui/map.js';
 import { closePlan, showPlan } from './ui/open-plan.js';
@@ -32,6 +33,7 @@ Object.assign(hooks, {
   update,
 });
 
+connectSettings();
 setUpFields();
 setUpButtons();
 setUpPanels();

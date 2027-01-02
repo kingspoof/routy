@@ -6,7 +6,7 @@ import { app } from '../state.js';
 export let nights = [];
 function isSunDown(km) {
   const p = positionAt(km);
-  return window.SunCalc
+  return globalThis.SunCalc
     ? SunCalc.getPosition(arrival(km), p[1], p[0]).altitude < -0.0145
     : ((h) => h >= 21 || h < 6)(arrival(km).getHours());
 }

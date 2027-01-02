@@ -201,6 +201,9 @@ export function showPopup(s) {
   );
   if (s.oh) d.append(el('span', 'sm', s.oh));
   if (placeNote(s)) d.append(el('span', 'sm', placeNote(s).trim()));
+  const again = app.shops.filter((x) => x !== s && x.lat === s.lat && x.lon === s.lon && x.name === s.name);
+  if (again.length)
+    d.append(el('span', 'sm', `You also pass it at km ${again.map((x) => x.km.toFixed(1)).join(', ')}.`));
   const bar = el('div', 'row');
   if (s.kind === 'machine')
     d.append(

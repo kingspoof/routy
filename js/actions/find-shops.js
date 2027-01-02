@@ -4,8 +4,7 @@ import { BACKUP_KINDS, KINDS, SERVERS } from '../config.js';
 import { $ } from '../dom.js';
 import { hooks } from '../hooks.js';
 import { partLength, routeParts, unsearchedText } from '../model/coverage.js';
-import { countListed, kindOf, machinePayment } from '../model/places.js';
-import { nearestOnRoute } from '../model/route.js';
+import { atEachPass, countListed, kindOf, machinePayment } from '../model/places.js';
 import { app } from '../state.js';
 import { save } from '../storage/save.js';
 
@@ -137,11 +136,11 @@ export async function findShops(only) {
             lat = e.lat ?? e.center?.lat,
             lon = e.lon ?? e.center?.lon,
             id = e.type[0] + e.id;
-          if (lat == null || got.has(id) || t.access === 'private') continue;
+          if (lat == null || t.access === 'private') continue;
           const kind = kindOf(t),
-            l = nearestOnRoute(lon, lat);
-          if ((!KINDS[kind] && !BACKUP_KINDS[kind] && kind !== 'machine') || l.off > (k.far || 1000)) continue;
-          got.set(id, {
+            limit = k.far || 1000;
+          if (!KINDS[kind] && !BACKUP_KINDS[kind] && kind !== 'machine') continue;
+          const place = {
             id,
             kind,
             ...(kind === 'fuel' ? { sh: t.shop === 'no' || t.automated === 'yes' ? 0 : t.shop ? 1 : undefined } : {}),
@@ -156,8 +155,8 @@ export async function findShops(only) {
               .join(', '),
             lat,
             lon,
-            ...l,
-          });
+          };
+          for (const s of atEachPass(place, limit)) if (!got.has(s.id)) got.set(s.id, s);
         }
         if (k.far) app.wideSearched.push([k[0][3], k.at(-1)[3], k.far]);
         sync();

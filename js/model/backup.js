@@ -1,5 +1,5 @@
 /* What to do when a fountain is off. */
-import { $ } from '../dom.js';
+import { settings } from '../settings.js';
 import { unsearchedBetween } from './coverage.js';
 import { distanceKm } from './geometry.js';
 import { openChance } from './hours.js';
@@ -16,7 +16,7 @@ const isLikelyOpen = (s) => {
    or as a last resort a cemetery, which often has a tap.
    Taps under 300 m apart may share one supply, so they don't count as each other's backup. */
 export function findBackup(w) {
-  const o = Math.min(1000, +$('off').value || 300),
+  const o = settings.within,
     me = w.sid || w.id,
     around = app.shops.filter((s) => s.id !== me && s.off <= Math.max(o, 500) && s.km > w.km - 1 && s.km <= w.km + 10),
     near = around.filter((s) => s.off <= o),

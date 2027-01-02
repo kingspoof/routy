@@ -63,6 +63,25 @@ export function nearestOnRoute(lon, lat) {
   return { off: best[0] * 1000, km: best[1], side: best[2] };
 }
 
+/* Every time the route passes a point within max metres, closest first. Two passes count separately when they are
+   at least 5 km apart along the route, and the route goes at least 500 m further away in between. */
+export function passesOnRoute(lon, lat, max) {
+  const S = app.route.S,
+    near = [];
+  for (let i = 1; i < S.length; i++) {
+    const [d, t, side] = distanceToSegment([lon, lat], S[i - 1], S[i]);
+    near.push({ off: d * 1000, km: S[i - 1][3] + t * (S[i][3] - S[i - 1][3]), side });
+  }
+  const leaves = (i, j) => {
+    const edge = Math.max(near[i].off, near[j].off) / 1000 + 0.5;
+    return S.slice(Math.min(i, j) + 1, Math.max(i, j) + 1).some((p) => distanceKm([lon, lat], p) > edge);
+  };
+  const picked = [];
+  for (const i of [...near.keys()].filter((i) => near[i].off <= max).sort((a, b) => near[a].off - near[b].off))
+    if (picked.every((j) => Math.abs(near[i].km - near[j].km) >= 5 && leaves(i, j))) picked.push(i);
+  return picked.map((i) => near[i]);
+}
+
 export function positionAt(km, P = app.route.P) {
   let a = 0,
     b = P.length - 1;
@@ -74,8 +93,7 @@ export function positionAt(km, P = app.route.P) {
   return [P[a][0] + t * (P[b][0] - P[a][0]), P[a][1] + t * (P[b][1] - P[a][1])];
 }
 
-export function altitudeAt(km) {
-  const E = app.route.P;
+export function altitudeAt(km, E = app.route.P) {
   let a = 0,
     b = E.length - 1;
   while (b - a > 1) {
