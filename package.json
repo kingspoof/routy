@@ -1,0 +1,15 @@
+{
+  "name": "routy",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "format": "prettier --write js css test index.html"
+  },
+  "devDependencies": {
+    "@xmldom/xmldom": "0.8.15",
+    "opening_hours": "3.16.0",
+    "prettier": "3.10.3",
+    "suncalc": "1.9.0"
+  }
+}

@@ -41,16 +41,16 @@ export function drawProfile() {
     }
     const top = Math.max(hi, lo + 50);
     Y = (e) => B - ((e - lo) / (top - lo)) * (B - T0 - 10);
-    const V = E.filter((p) => p[3] >= k0 - 0.2 && p[3] <= k1 + 0.2),
+    // exact height at both edges, so the line fills the chart even where the GPX has few points
+    const edge = (k) => [0, 0, altitudeAt(k, E), k],
+      V = [edge(k0), ...E.filter((p) => p[3] > k0 && p[3] < k1), edge(k1)],
       n = Math.max(1, Math.floor(V.length / W)),
       pt = [];
-    for (let i = 0; i < V.length; i += n) pt.push(`${X(cl(V[i][3])).toFixed(1)},${Y(V[i][2]).toFixed(1)}`);
-    if (pt.length) {
-      const x0 = pt[0].split(',')[0],
-        x1 = pt.at(-1).split(',')[0];
-      mk('path', { d: `M${x0},${B}L${pt.join('L')}L${x1},${B}Z`, fill: 'var(--hill)', 'fill-opacity': 0.45 });
-      mk('polyline', { points: pt.join(' '), fill: 'none', stroke: '#747b84', 'stroke-width': 1.2 });
-    }
+    for (let i = 0; i < V.length; i += n) pt.push(V[i]);
+    if (pt.at(-1) !== V.at(-1)) pt.push(V.at(-1));
+    const xy = pt.map((p) => `${X(p[3]).toFixed(1)},${Y(p[2]).toFixed(1)}`);
+    mk('path', { d: `M${X(k0)},${B}L${xy.join('L')}L${X(k1)},${B}Z`, fill: 'var(--hill)', 'fill-opacity': 0.45 });
+    mk('polyline', { points: xy.join(' '), fill: 'none', stroke: '#747b84', 'stroke-width': 1.2 });
     ends.push(
       [T0 + 14, mk('text', { x: PAD_LEFT - 7, y: T0 + 14, 'text-anchor': 'end' }, Math.round(hi) + ' m')],
       [B, mk('text', { x: PAD_LEFT - 7, y: B, 'text-anchor': 'end' }, Math.round(lo) + ' m')],

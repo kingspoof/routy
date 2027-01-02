@@ -3,7 +3,7 @@ import { findShops, searchIdle, stopSearch } from '../actions/find-shops.js';
 import { FUEL_INPUTS } from '../config.js';
 import { $ } from '../dom.js';
 import { hooks } from '../hooks.js';
-import { countListed } from '../model/places.js';
+import { addPasses, countListed } from '../model/places.js';
 import { buildRoute, nearestOnRoute } from '../model/route.js';
 import { updatePace } from '../model/timing.js';
 import { app } from '../state.js';
@@ -27,9 +27,10 @@ function restorePlan(p) {
     app.wideSearched = p.wide || [];
   }
   if (moved) {
-    for (const s of app.stops) if (s.lat != null) Object.assign(s, nearestOnRoute(s.lon, s.lat));
-    app.shops = app.shops.map((s) => ({ ...s, ...nearestOnRoute(s.lon, s.lat) })).filter((s) => s.off <= 5000);
+    for (const s of app.stops)
+      if (s.lat != null) Object.assign(s, nearestOnRoute(s.lon, s.lat), { sid: s.sid?.split('@')[0] });
   }
+  app.shops = addPasses(app.shops, moved ? 5000 : 0);
 }
 
 export function showPlan(name, pts, p, c) {

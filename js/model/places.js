@@ -2,6 +2,7 @@
 import { settings } from '../settings.js';
 import { CHAIN, KINDS, PETROL_BRANDS } from '../config.js';
 import { is247, openChance } from './hours.js';
+import { passesOnRoute } from './route.js';
 import { app } from '../state.js';
 
 export function kindOf(t) {
@@ -48,7 +49,26 @@ export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && settings.igno
 export const visibleShops = () => {
   return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= settings.within && !isIgnored(s));
 };
-export const countListed = (a) => a.filter((s) => KINDS[s.kind]).length;
+/* A place the route passes more than once is listed once per pass. The closest pass keeps the plain id,
+   the others get the km added, such as "n123@180". */
+export const atEachPass = (place, max) =>
+  passesOnRoute(place.lon, place.lat, max).map((pass, i) => ({
+    ...place,
+    ...pass,
+    id: i ? `${place.id}@${Math.round(pass.km)}` : place.id,
+  }));
+const isRepeat = (s) => String(s.id).includes('@');
+/* Places from a plan saved before repeats were listed, or from a route that has changed since (max set). */
+export function addPasses(places, max) {
+  const known = new Set(places.map((s) => s.id));
+  return places
+    .flatMap((s) => {
+      if (max) return isRepeat(s) ? [] : atEachPass(s, max);
+      return isRepeat(s) ? [s] : [s, ...atEachPass(s, Math.max(1000, s.off)).filter((q) => !known.has(q.id))];
+    })
+    .sort((a, b) => a.km - b.km);
+}
+export const countListed = (a) => a.filter((s) => KINDS[s.kind] && !isRepeat(s)).length;
 export const isRefill = (s) => !!(s.sid || s.buy.trim() || s.carb || s.water);
 export const isFood = (s) => isRefill(s) && s.kind !== 'water';
 export const isClosed = (s) => s.sh === 0 || (s.kind !== 'water' && !!openChance(s, s.sid ? s.id : undefined).closed);

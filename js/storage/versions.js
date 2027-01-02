@@ -123,7 +123,11 @@ export const loadFile = (f) =>
       if (!Array.isArray(p?.pts) || !p.name) throw Error('This is not a plan saved by this page.');
       const { pts, ...rest } = p;
       await openRoute(p.name, pts, rest);
-    } else await openRoute(f.name.replace(/\.gpx$/i, ''), parseGpx(t));
+    } else {
+      const { pts, note } = parseGpx(t);
+      await openRoute(f.name.replace(/\.gpx$/i, ''), pts);
+      if (note) toast(note, null, { keep: true });
+    }
   });
 export async function copyVersion(id, want) {
   if (app.version?.id === id) {
