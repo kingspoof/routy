@@ -1,4 +1,4 @@
-/* Small helpers for the page: find and create elements, read number fields, show a message. */
+/* Small helpers for the page: find and create elements, show a message. */
 
 export const $ = (i) => document.getElementById(i);
 export const el = (t, c, x) => {
@@ -7,7 +7,6 @@ export const el = (t, c, x) => {
   if (x != null) e.textContent = x;
   return e;
 };
-export const fieldValue = (i) => Math.max(0, +$(i).value || 0);
 let toastTimer;
 export function toast(t, undo, { label = 'Undo', keep = false } = {}) {
   const m = $('msg');

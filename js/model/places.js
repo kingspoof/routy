@@ -1,6 +1,6 @@
 /* What kind of place something is, and whether you can rely on it. */
+import { settings } from '../settings.js';
 import { CHAIN, KINDS, PETROL_BRANDS } from '../config.js';
-import { $ } from '../dom.js';
 import { is247, openChance } from './hours.js';
 import { app } from '../state.js';
 
@@ -44,10 +44,9 @@ export const offRouteText = (s) =>
       ? 'on the route'
       : (s.off < 995 ? Math.round(s.off / 10) * 10 + ' m ' : (s.off / 1000).toFixed(1) + ' km ') + s.side;
 export const stopClass = (s) => (s.kind === 'water' ? 'water' : s.sid ? '' : 'brk');
-export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && $('no247').checked && is247(s); // a listed shop keeps it in
+export const isIgnored = (s) => s.kind === 'fuel' && s.sh !== 1 && settings.ignore247 && is247(s); // a listed shop keeps it in
 export const visibleShops = () => {
-  const o = Math.min(1000, +$('off').value || 300);
-  return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= o && !isIgnored(s));
+  return app.shops.filter((s) => app.kinds.has(s.kind) && s.off <= settings.within && !isIgnored(s));
 };
 export const countListed = (a) => a.filter((s) => KINDS[s.kind]).length;
 export const isRefill = (s) => !!(s.sid || s.buy.trim() || s.carb || s.water);
@@ -58,3 +57,22 @@ export const isReliable = (s) =>
   sellsFood(s) &&
   openChance(s, s.sid ? s.id : undefined).ch >= 0.8 &&
   (s.kind !== 'fuel' || s.sh === 1 || (isChain(s) && !is247(s))); // a shop to rely on
+
+export const stopFromPlace = (s) => ({
+  id: app.nextId++,
+  sid: s.id,
+  kind: s.kind,
+  sh: s.sh,
+  br: s.br,
+  wd: s.wd,
+  name: s.name,
+  oh: s.oh,
+  addr: s.addr,
+  lat: s.lat,
+  lon: s.lon,
+  km: s.km,
+  off: s.off,
+  side: s.side,
+  min: s.kind === 'water' ? 5 : 15,
+  buy: '',
+});

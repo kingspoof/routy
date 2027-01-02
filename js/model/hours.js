@@ -1,18 +1,18 @@
 /* Opening hours, and the chance that a place is open when you pass. */
-import { $ } from '../dom.js';
+import { settings } from '../settings.js';
 import { clock, dayAndTime } from '../format.js';
 import { arrival } from './timing.js';
 
 export const parsedHours = new Map();
 function hoursAt(s, when) {
-  // {c:class,t:text,closed}
+  // {c: class, t: text, closed, unknown}
   if (s.kind === 'water') return { c: 'sm', t: 'Tap or fountain, may be off' };
-  if (!s.oh) return { c: 'warn', t: 'Hours unknown' };
+  if (!s.oh) return { c: 'warn', t: 'Hours unknown', unknown: true };
   try {
-    const k = $('cc').value + s.oh;
+    const k = settings.country + s.oh;
     let o = parsedHours.get(k);
     if (!o) {
-      o = new opening_hours(s.oh, { lat: s.lat, lon: s.lon, address: { country_code: $('cc').value, state: '' } });
+      o = new opening_hours(s.oh, { lat: s.lat, lon: s.lon, address: { country_code: settings.country, state: '' } });
       parsedHours.set(k, o);
     }
     const lim = new Date(+when + 3 * 864e5),
@@ -20,14 +20,14 @@ function hoursAt(s, when) {
       now = o.getState(when),
       x = now ? iv[0]?.[1] : iv[0]?.[0],
       nx = x && x < lim ? x : null; // bounded: getNextChange can run for a minute on 24 h shops
-    if (o.getUnknown(when)) return { c: 'warn', t: 'Hours uncertain: ' + s.oh };
+    if (o.getUnknown(when)) return { c: 'warn', t: 'Hours uncertain: ' + s.oh, unknown: true };
     if (!now) return { c: 'bad', t: 'Closed on arrival' + (nx ? ', opens ' + dayAndTime(nx) : ''), closed: true };
     const left = nx ? (nx - when) / 6e4 : 1e9;
     return left < 60
       ? { c: 'warn', t: 'Tight: closes ' + clock(nx) }
       : { c: 'good', t: nx && left < 1440 ? 'Open until ' + clock(nx) : 'Open' };
   } catch (e) {
-    return { c: 'warn', t: 'Check hours: ' + s.oh };
+    return { c: 'warn', t: 'Check hours: ' + s.oh, unknown: true };
   }
 }
 
@@ -35,14 +35,14 @@ export function openChance(s, id) {
   // rough chance the shop is open when you pass: triangle between earliest and latest, peak at planned
   const e = arrival(s.km, id, 0, s),
     q = hoursAt(s, e);
-  if (s.kind === 'water' || !s.oh || /^(Hours|Check)/.test(q.t)) return q;
+  if (s.kind === 'water' || q.unknown) return q;
   const a = arrival(s.km, id, -1, s),
     b = arrival(s.km, id, 1, s);
   if (b - a < 6e4) return { ...q, ch: q.closed ? 0 : 1 };
   const F = (x) =>
       x <= a ? 0 : x >= b ? 1 : x <= e ? (x - a) ** 2 / ((b - a) * (e - a)) : 1 - (b - x) ** 2 / ((b - a) * (b - e)),
     iv = parsedHours
-      .get($('cc').value + s.oh)
+      .get(settings.country + s.oh)
       .getOpenIntervals(a, b)
       .filter((i) => !i[2]);
   const ch = iv.reduce((t, i) => t + F(i[1]) - F(i[0]), 0);
@@ -72,7 +72,7 @@ export function is247(s) {
         const a = new Date(2027, 1, 1),
           b = new Date(2027, 1, 8);
         v =
-          new opening_hours(s.oh, { lat: s.lat, lon: s.lon, address: { country_code: $('cc').value, state: '' } })
+          new opening_hours(s.oh, { lat: s.lat, lon: s.lon, address: { country_code: settings.country, state: '' } })
             .getOpenIntervals(a, b)
             .filter((i) => !i[2])
             .reduce((t, i) => t + (i[1] - i[0]), 0) >=

@@ -1,16 +1,13 @@
 /* Picks places for suggested stops. */
-import { stopFromPlace } from '../actions/add-stop.js';
-import { $ } from '../dom.js';
+import { settings } from '../settings.js';
 import { findBackup } from './backup.js';
 import { nextWidePart, unsearchedBetween } from './coverage.js';
 import { favouriteBonus } from './favourites.js';
 import { is247, openChance } from './hours.js';
-import { isChain, isFood, isRefill, isReliable, searchText } from './places.js';
+import { isChain, isFood, isRefill, isReliable, searchText, stopFromPlace } from './places.js';
 import { kmAtRideHours, rideHours } from './timing.js';
 import { app } from '../state.js';
 
-// how far from the route a shop may be when nothing closer turns up
-export const maxShopDistance = () => Math.max(300, Math.min(5000, (+$('wide').value || 0) * 1000)); // how far from the route a shop may be when nothing closer turns up
 function placeCost(s, h, want) {
   // in hours: how far off the wanted time, plus penalties
   let c = h > want ? (h - want) * 1.5 : want - h;
@@ -39,7 +36,6 @@ function placeCost(s, h, want) {
 /* Walks along the route, and at each step takes the place closest to the wanted riding time since the last refill.
    need: collects parts to search, only around the times a stop is due */
 export function planRefills(every, counts, pool, gap, avoid, notes, need) {
-  // need: collects parts to search, only around the times a stop is due
   const end = rideHours(app.route.km);
   let last = 0,
     from = null; // from: where a stretch without any find began
@@ -66,8 +62,8 @@ export function planRefills(every, counts, pool, gap, avoid, notes, need) {
     }
     const want = last + every,
       shop = counts === isFood,
-      most = shop ? maxShopDistance() : 1000,
-      base = Math.min(1000, +$('off').value || 300),
+      most = shop ? settings.widest : 1000,
+      base = settings.within,
       radii = [...new Set([base, 1000, 2000, 3000, most])]
         .filter((r) => r <= Math.max(base, most))
         .sort((a, b) => a - b);

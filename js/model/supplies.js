@@ -1,9 +1,9 @@
 /* What you carry: carbs and water along the route, suggested amounts and shortages. */
-import { $, fieldValue } from '../dom.js';
+import { settings } from '../settings.js';
 import { amount } from '../format.js';
 import { unsearchedBetween } from './coverage.js';
 import { isChain, isClosed, isIgnored, isReliable, sellsFood } from './places.js';
-import { detourHours, kmAtRideHours, rideHours, slowerBy } from './timing.js';
+import { detourHours, kmAtRideHours, rideHours } from './timing.js';
 import { app } from '../state.js';
 
 export const fillsBottles = (s) => s.water == null && !!s.sid && !(s.kind !== 'water' && isClosed(s)); // shops and fountains fill the bottles unless an amount is typed or they are closed
@@ -13,9 +13,9 @@ export let suggestedCarbs = new Map();
 export const amountAdded = (s, x) => (x === 'c' ? (s.carb ?? suggestedCarbs.get(s.id) ?? 0) : (s.water ?? 0));
 export function suggestCarbs() {
   suggestedCarbs = new Map();
-  const g = fieldValue('carbG'),
-    max = fieldValue('carbMax'),
-    f = g * (1 + slowerBy()),
+  const g = settings.carbsPerHour,
+    max = settings.carbsMax,
+    f = g * (1 + settings.slower),
     hold = [];
   let next = 0,
     b = app.route.km;
@@ -25,7 +25,7 @@ export function suggestCarbs() {
     next = s.carb != null ? Math.max(0, hold[i] - s.carb) : s.sid && isReliable(s) ? 0 : hold[i];
     b = s.km;
   }
-  let l = fieldValue('carb0'),
+  let l = settings.carbsAtStart,
     p = l,
     a = 0;
   app.stops.forEach((s, i) => {
@@ -50,13 +50,13 @@ export function suggestCarbs() {
    supplies[x][0] is as planned, supplies[x][1] is at the slower end. Each leg: level when leaving a, run-out km z, amount short on reaching b */
 export let supplies = { c: [], w: [] };
 export function simulateSupply(x, f) {
-  const rate = fieldValue(x === 'c' ? 'carbG' : 'drink') * f,
-    still = fieldValue(x === 'c' ? 'carbG' : 'drink'),
-    cap = x === 'c' ? Infinity : fieldValue('bottle'),
+  const rate = (x === 'c' ? settings.carbsPerHour : settings.waterPerHour) * f,
+    still = x === 'c' ? settings.carbsPerHour : settings.waterPerHour,
+    cap = x === 'c' ? Infinity : settings.bottles,
     legs = [],
     arr = new Map();
   let a = 0,
-    l = x === 'c' ? fieldValue('carb0') : cap,
+    l = x === 'c' ? settings.carbsAtStart : cap,
     debt = 0;
   for (const s of [...app.stops, null]) {
     const b = s ? s.km : app.route.km,
@@ -98,7 +98,7 @@ export const supplyAt = (o, k) => {
 function extraStop(x, g) {
   // a place before the run-out km where one more stop would help: late in the leg, close to the route, chains first
   if (!app.shops.length) return {};
-  const o = Math.min(1000, +$('off').value || 300),
+  const o = settings.within,
     have = new Set(app.stops.map((s) => s.sid)),
     cost = (s) => s.off / 1200 + (s.kind === 'water' || isChain(s) ? 0 : 0.5) - (s.km - g.a) / (g.z - g.a);
   const s = app.shops
@@ -136,7 +136,7 @@ export function shortages(id) {
         t = (j ? 'If slower, ' : '') + how;
       out.push({
         c: j ? 'warn' : 'bad',
-        t: `${t[0].toUpperCase() + t.slice(1)} (${amount[x](g.short)} short${!j && slowerBy() > 0 ? `, ${amount[x](supplies[x][1].legs.find((q) => q.id === id).short)} if slower` : ''}). `,
+        t: `${t[0].toUpperCase() + t.slice(1)} (${amount[x](g.short)} short${!j && settings.slower > 0 ? `, ${amount[x](supplies[x][1].legs.find((q) => q.id === id).short)} if slower` : ''}). `,
         ...(g.l > 0 ? extraStop(x, g) : {}),
       });
       break;

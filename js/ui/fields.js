@@ -2,7 +2,7 @@
 import { FUEL_INPUTS, KINDS } from '../config.js';
 import { $, el } from '../dom.js';
 import { pad2 } from '../format.js';
-import { loadCountrySettings } from '../model/favourites.js';
+import { loadCountrySettings } from './country-settings.js';
 import { app } from '../state.js';
 import { readSetting, writeSetting } from '../storage/local.js';
 import { save } from '../storage/save.js';

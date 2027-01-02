@@ -1,5 +1,6 @@
 /* The printed list. */
-import { $, el, fieldValue } from '../dom.js';
+import { settings } from '../settings.js';
+import { $, el } from '../dom.js';
 import { amount, dayAndTime } from '../format.js';
 import { backupText } from '../model/backup.js';
 import { openChance } from '../model/hours.js';
@@ -15,7 +16,7 @@ export function fillPrintSheet() {
     el(
       'p',
       '',
-      `${app.route.km.toFixed(0)} km, ${(app.route.km / rideHours(app.route.km)).toFixed(1)} km/h riding average. Start ${dayAndTime(startTime())}, finish ${arrivalText(app.route.km + 1e-6)}. Pack ${amount.c(fieldValue('carb0'))} of carbs and ${amount.w(fieldValue('bottle'))} of water. Per hour: eat ${amount.c(fieldValue('carbG'))}, drink ${+fieldValue('drink').toFixed(2)} L.`,
+      `${app.route.km.toFixed(0)} km, ${(app.route.km / rideHours(app.route.km)).toFixed(1)} km/h riding average. Start ${dayAndTime(startTime())}, finish ${arrivalText(app.route.km + 1e-6)}. Pack ${amount.c(settings.carbsAtStart)} of carbs and ${amount.w(settings.bottles)} of water. Per hour: eat ${amount.c(settings.carbsPerHour)}, drink ${+settings.waterPerHour.toFixed(2)} L.`,
     ),
   );
   const t = el('table'),

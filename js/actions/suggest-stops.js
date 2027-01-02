@@ -1,4 +1,5 @@
 /* The "Suggest stops" button. */
+import { settings } from '../settings.js';
 import { findShops } from './find-shops.js';
 import { $, el, toast } from '../dom.js';
 import { duration } from '../format.js';
@@ -7,7 +8,7 @@ import { findBackup } from '../model/backup.js';
 import { routeParts, unsearchedBetween } from '../model/coverage.js';
 import { openChance } from '../model/hours.js';
 import { isFood, isIgnored, isRefill } from '../model/places.js';
-import { maxShopDistance, planRefills } from '../model/refills.js';
+import { planRefills } from '../model/refills.js';
 import { app } from '../state.js';
 import { save } from '../storage/save.js';
 
@@ -22,13 +23,13 @@ export function suggestStops(more) {
   } // not again by itself: a route can have no places at all
   if (!more) stopsBefore = app.stops.map((s) => ({ ...s }));
   const need = new Set();
-  const off = Math.min(1000, +$('off').value || 300),
-    far = maxShopDistance(),
+  const off = settings.within,
+    far = settings.widest,
     near = app.shops.filter((s) => s.off <= Math.max(1000, far) && !isIgnored(s)),
     food = near.filter((s) => s.kind !== 'water' && app.kinds.has(s.kind)),
     water = near.filter((s) => s.kind === 'water' && s.off <= 1000);
-  const sh = Math.max(1, +$('shopH').value || 3),
-    wh = Math.max(0.5, +$('waterH').value || 1.5),
+  const sh = settings.shopEvery,
+    wh = settings.waterEvery,
     avoid = new Set();
   let notes = [];
   app.stops = app.stops.filter((s) => !s.sug);

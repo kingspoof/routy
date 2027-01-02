@@ -1,11 +1,12 @@
 /* Recalculates everything and redraws it, after any change. */
+import { settings } from '../settings.js';
 import { FUEL_NAMES } from '../config.js';
-import { $, el, fieldValue } from '../dom.js';
+import { $, el } from '../dom.js';
 import { amount, clock, dayAndTime, duration } from '../format.js';
-import { loadCountrySettings } from '../model/favourites.js';
+import { loadCountrySettings } from './country-settings.js';
 import { findNights, nights } from '../model/night.js';
 import { amountAdded, emptyZones, simulateSupply, suggestCarbs, supplies } from '../model/supplies.js';
-import { arrival, arrivalRange, detourKm, flatSpeed, rideHours, slowerBy, updatePace } from '../model/timing.js';
+import { arrival, arrivalRange, detourKm, rideHours, updatePace } from '../model/timing.js';
 import { app } from '../state.js';
 import { map, nightLine, routeLine, shopPoints, updateTheme } from './map.js';
 import { drawProfile } from './profile.js';
@@ -33,11 +34,11 @@ export function update() {
   updatePace();
   suggestCarbs();
   $('anote').hidden = !app.stops.some((s) => s.sid);
-  for (const x of ['c', 'w']) supplies[x] = [simulateSupply(x, 1), simulateSupply(x, 1 + slowerBy())];
+  for (const x of ['c', 'w']) supplies[x] = [simulateSupply(x, 1), simulateSupply(x, 1 + settings.slower)];
   for (const f of updaters) f();
   const st = app.stops.reduce((a, s) => a + s.min / 60, 0),
     dk = app.stops.reduce((a, s) => a + detourKm(s), 0),
-    dh = dk / flatSpeed();
+    dh = dk / settings.flatSpeed;
   $('name').textContent = app.route.name;
   findNights();
   const fin = arrival(app.route.km + 1e-6),
@@ -63,10 +64,10 @@ export function update() {
     ...['c', 'w'].map((x) => {
       const h = rideHours(app.route.km) + st + dh,
         z = emptyZones(supplies[x][0])[0],
-        have = fieldValue('carb0') + app.stops.reduce((a, s) => a + amountAdded(s, 'c'), 0);
+        have = settings.carbsAtStart + app.stops.reduce((a, s) => a + amountAdded(s, 'c'), 0);
       return stat(
         FUEL_NAMES[x] + ' needed',
-        amount[x](h * fieldValue(x === 'c' ? 'carbG' : 'drink')),
+        amount[x](h * (x === 'c' ? settings.carbsPerHour : settings.waterPerHour)),
         [x === 'c' ? amount.c(have) + ' planned' : '', z ? `empty from km ${z[0].toFixed(0)}` : '']
           .filter(Boolean)
           .join(', '),

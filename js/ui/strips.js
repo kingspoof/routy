@@ -1,10 +1,11 @@
 /* The carbs and water strips under the elevation profile. */
+import { settings } from '../settings.js';
 import { FUEL_NAMES } from '../config.js';
 import { $ } from '../dom.js';
 import { amount } from '../format.js';
 import { nights } from '../model/night.js';
 import { emptyZones, supplies, supplyAt } from '../model/supplies.js';
-import { rideHours, slowerBy } from '../model/timing.js';
+import { rideHours } from '../model/timing.js';
 import { app } from '../state.js';
 import { PAD_LEFT, PAD_RIGHT, axisName, kmAtX, svgPen, visibleRange } from './chart.js';
 import { cursorDrawers, goTo, setCursor } from './cursor.js';
@@ -68,7 +69,7 @@ export function drawStrips() {
         mk('rect', { x: l, y: T0, width: w, height: B - T0, fill: 'var(--red)', 'fill-opacity': 0.2 });
         mk('rect', { x: l, y: B - 4, width: w, height: 4, fill: 'var(--red)' });
       }
-    if (slowerBy() > 0) {
+    if (settings.slower > 0) {
       for (const [a, b] of emptyZones(q))
         if (b > k0 && a < k1)
           mk('rect', {

@@ -1,5 +1,5 @@
-/* How long you ride and when you arrive. Everything follows from the speed fields and the stops. */
-import { $ } from '../dom.js';
+/* How long you ride and when you arrive. Everything follows from the speed settings and the stops. */
+import { settings } from '../settings.js';
 import { clock, dayAndTime } from '../format.js';
 import { CELL_KM } from './route.js';
 import { app } from '../state.js';
@@ -17,10 +17,7 @@ function climbSpeed(g, W, kg) {
 
 let hoursAtCell = null; // riding hours at each 100 m
 export function updatePace() {
-  const f = flatSpeed(),
-    D = Math.max(f, +$('down').value || f),
-    W = Math.max(50, +$('watt').value || 180),
-    kg = Math.max(40, +$('kg').value || 90),
+  const { flatSpeed: f, downhillMax: D, watts: W, weight: kg } = settings,
     memo = new Map();
   let h = 0;
   hoursAtCell = [0];
@@ -52,24 +49,21 @@ export const kmAtRideHours = (h) => {
   }
   return a;
 };
-export const flatSpeed = () => Math.max(1, +$('speed').value || 26);
 export const startTime = () => {
-  const d = new Date($('start').value);
+  const d = new Date(settings.start);
   return isNaN(d) ? new Date() : d;
 };
-const fasterBy = () => +$('fast').value / 100;
-export const slowerBy = () => +$('slow').value / 100;
 /* A place more than 300 m off the route costs a detour there and back: straight-line distance plus 30%, at your flat speed.
    You reach it after half of that. */
 export const detourKm = (s) => (s.kind && s.off > 300 ? s.off * 0.0026 : 0);
-export const detourHours = (s) => detourKm(s) / flatSpeed();
+export const detourHours = (s) => detourKm(s) / settings.flatSpeed;
 export const detourText = (s) =>
   detourKm(s)
     ? `${s.off > 1000 ? 'Emergency detour' : 'Detour'}: about ${detourKm(s).toFixed(1)} km extra, ${Math.round(detourHours(s) * 60)} min there and back.`
     : '';
 // k: -1 earliest, 0 planned, 1 latest. s: the place itself, when it is not one of your stops yet
 export const arrival = (km, id, k = 0, s) => {
-  const f = k < 0 ? 1 - fasterBy() : k > 0 ? 1 + slowerBy() : 1,
+  const f = k < 0 ? 1 - settings.faster : k > 0 ? 1 + settings.slower : 1,
     me = s || (id ? app.stops.find((x) => x.id === id) : null);
   let h = rideHours(Math.min(km, app.route.km)) + (me ? detourHours(me) / 2 : 0),
     m = 0;
