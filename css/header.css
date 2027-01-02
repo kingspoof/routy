@@ -1,0 +1,129 @@
+header {
+  padding: 8px 14px 9px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 7px;
+}
+header .bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+}
+h1 {
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 600;
+  margin: 0;
+  flex: 0 1 auto;
+  overflow-wrap: anywhere;
+}
+#vers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  flex: 1 1 220px;
+}
+#vers form {
+  display: flex;
+  gap: 4px;
+}
+#vers input {
+  width: 170px;
+}
+.chip {
+  max-width: 200px;
+  min-height: 28px;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-weight: 400;
+}
+.chip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chip[aria-current] {
+  background: #edf2fb;
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+label.f {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--mute);
+}
+label.f input,
+label.f select {
+  color: var(--ink);
+}
+#speed {
+  width: 66px;
+}
+#file {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+label.btn:has(+ #file:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+#sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin: 0;
+}
+#sum div {
+  display: grid;
+}
+#sum dt {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mute);
+}
+#sum dd {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+#sum small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mute);
+}
+#drop {
+  margin: 9vh auto;
+  width: min(680px, calc(100vw - 32px));
+  border: 1px dashed #9aa1aa;
+  border-radius: 8px;
+  background: var(--plot);
+  overflow: hidden;
+}
+#drop div {
+  padding: 26px 30px 30px;
+}
+#drop h2 {
+  margin: 0 0 6px;
+  font-size: 26px;
+  line-height: 1.15;
+  font-weight: 600;
+}
+#drop p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  color: var(--mute);
+  max-width: 56ch;
+}
+#drop svg {
+  display: block;
+  width: 100%;
+}
+body.over #drop {
+  background: #edf2fb;
+  border-color: var(--accent);
+}

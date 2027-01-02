@@ -1,6 +1,6 @@
 # Routy
 
-A one-file page to plan shop stops along a GPX route. No build, no server: open `index.html` in a browser.
+A page to plan shop stops along a GPX route. No build step. To run it on your computer, start a web server in this folder, for example `python3 -m http.server`, and open http://localhost:8000. Opening `index.html` directly does not work, because browsers do not load JavaScript modules from files.
 
 1. Open a GPX, set flat speed and start time. Uphill watts, total weight, downhill maximum, stop intervals and shop preferences are under "Settings". Uphill speed comes from watts, gradient and weight; downhill speed rises with the gradient up to your maximum, reached at 4%. The two sliders above the graph say how much faster or slower you might be; stop times, the chance a shop is open and the suggestions all use them. The chance is a rough estimate.
 2. "Find shops" looks up supermarkets, kiosks, bakeries, petrol stations and drinking water within 1 km. Long routes load in small parts, one at a time per server, with growing breaks when a server is busy. Every part is kept, and loading carries on after a reload.
@@ -17,3 +17,20 @@ Petrol stations listed as open 24/7 are often pumps only. "Settings" can ignore 
 Every change is saved in the browser, in the version that is open. "+ New version" copies it, so you can compare, say, a cautious and a fast plan: the versions of a route sit next to its name, one click apart. "All plans" lists every route and version to open, duplicate, rename or delete. Opening a GPX again brings back the version you changed last. Clearing the browser's data deletes the plans, so "Save plan as file" is your backup; opening that file adds it as a version.
 
 Map: OpenFreeMap. Shops and hours: OpenStreetMap through public Overpass servers, which are often busy. Regional public holidays are not checked.
+
+## Code
+
+`index.html` holds the page, `css/` the styles and `js/` the code. `js/main.js` starts everything.
+
+| Folder | What is in it |
+| --- | --- |
+| `js/model/` | The calculations: route, riding time, opening hours, backups, carbs and water, choice of stops |
+| `js/storage/` | Saving: settings, plans and their versions |
+| `js/actions/` | What the main buttons do: find shops, suggest stops, add a stop |
+| `js/ui/` | What you see: map, charts, lists, panels, printed list |
+
+- `js/state.js` holds everything the page knows right now (route, stops, shops and so on). Shop brands, favourites and servers are in `js/config.js`.
+- After a change, `update()` in `js/ui/update.js` recalculates and redraws everything.
+- Imports have no circles. Code in `model`, `storage` and `actions` reaches the screen only through `js/hooks.js`.
+- Format with `npx prettier --write js css index.html`.
+- GitHub Pages lets browsers keep files for 10 minutes. After a change, reload with Shift held down, or old and new files can mix.
